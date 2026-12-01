@@ -50,7 +50,7 @@ export function Testimonials({ t }: { t: Dictionary }) {
             >
               {s.title}
             </h2>
-         
+            <p className="mt-4 text-lg text-stone-600">{s.subtitle}</p>
           </div>
           <a href="/feedback/" hrefLang="en" className={buttonClasses("secondary", "md", "shrink-0")}>
             <MessageSquareHeart className="size-4.5" aria-hidden="true" />
@@ -86,9 +86,7 @@ export function Testimonials({ t }: { t: Dictionary }) {
                       {[item.service, item.area].filter(Boolean).join(" · ")}
                     </p>
                   ) : null}
-                  {item.source === "PHONE" || item.source === "IN_PERSON" ? (
-                    <p className="mt-1 text-xs text-stone-400">{item.source === "PHONE" ? s.viaCall : s.viaInPerson}</p>
-                  ) : null}
+                 
                 </figcaption>
               </figure>
             </li>
