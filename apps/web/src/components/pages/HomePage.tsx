@@ -9,6 +9,7 @@ import { ForPhysios } from "@/components/landing/ForPhysios";
 import { Hero } from "@/components/landing/Hero";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { Services } from "@/components/landing/Services";
+import { Testimonials } from "@/components/landing/Testimonials";
 import { WhyUs } from "@/components/landing/WhyUs";
 import { JsonLd } from "@/components/site/blocks";
 import { SiteShell } from "@/components/site/SiteShell";
@@ -20,6 +21,7 @@ export function HomePage({ t }: { t: Dictionary }) {
       <Services t={t} />
       <HowItWorks t={t} more />
       <WhyUs t={t} />
+      <Testimonials t={t} />
       <Families t={t} />
       <BookSection t={t} />
       <ForPhysios t={t} />

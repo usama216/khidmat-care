@@ -96,6 +96,12 @@ export type Dictionary = {
     featured: Item & { checklist: string[] };
     items: Item[];
   };
+  testimonials: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    share: string;
+  };
   families: {
     eyebrow: string;
     title: string;

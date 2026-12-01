@@ -149,6 +149,7 @@ def _route_status_url(path: str) -> str:
 ADMIN = "/api/v1/admin"
 OVERVIEW = f"{ADMIN}/overview"
 MESSAGES = f"{ADMIN}/contact-messages"
+TESTIMONIALS = "/api/v1/admin/testimonials"
 CATALOG = f"{ADMIN}/catalog"
 BOOKINGS = f"{ADMIN}/bookings"
 COMPLAINTS = (f"{ADMIN}/complaints", f"{ADMIN}/low-ratings")
@@ -169,6 +170,7 @@ REPORTS = f"{ADMIN}/reports"
             (
                 OVERVIEW,
                 MESSAGES,
+                TESTIMONIALS,
                 CATALOG,
                 BOOKINGS,
                 PATIENTS,
@@ -180,7 +182,16 @@ REPORTS = f"{ADMIN}/reports"
         ),
         (
             Role.SUPPORT,
-            (OVERVIEW, MESSAGES, BOOKINGS, PATIENTS, *COMPLAINTS, REVIEWS, PROVIDER_CALENDAR),
+            (
+                OVERVIEW,
+                MESSAGES,
+                TESTIMONIALS,
+                BOOKINGS,
+                PATIENTS,
+                *COMPLAINTS,
+                REVIEWS,
+                PROVIDER_CALENDAR,
+            ),
         ),
         (Role.VERIFICATION, (OVERVIEW, PROVIDERS, REVIEWS)),
         (Role.FINANCE, (OVERVIEW, *FINANCE, REPORTS)),

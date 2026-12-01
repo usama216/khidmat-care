@@ -34,6 +34,8 @@ from khidmat_api.modules.patients.router import router as patients_router
 from khidmat_api.modules.providers.router import admin_router as providers_admin_router
 from khidmat_api.modules.providers.router import public_router as physios_public_router
 from khidmat_api.modules.providers.router import self_router as provider_self_router
+from khidmat_api.modules.testimonials.router import admin_router as testimonials_admin_router
+from khidmat_api.modules.testimonials.router import public_router as testimonials_router
 from khidmat_api.modules.wallet.router import admin_router as wallet_admin_router
 from khidmat_api.modules.wallet.router import self_router as wallet_self_router
 
@@ -85,6 +87,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(contact_router)
     api_v1.include_router(admin_router)
     api_v1.include_router(contact_admin_router)
+    api_v1.include_router(testimonials_router)
+    api_v1.include_router(testimonials_admin_router)
     api_v1.include_router(catalog_admin_router)
     api_v1.include_router(audit_admin_router)
     api_v1.include_router(staff_admin_router)

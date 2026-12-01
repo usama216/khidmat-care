@@ -434,6 +434,12 @@ export const en: Dictionary = {
       },
     ],
   },
+  testimonials: {
+    eyebrow: "What patients say",
+    title: "Families across Lahore on their care at home",
+    subtitle: "In their own words, shared with their permission.",
+    share: "Share your feedback",
+  },
   families: {
     eyebrow: "For families abroad",
     title: "Look after your parents in Lahore, wherever you live",
