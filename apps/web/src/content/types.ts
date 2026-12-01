@@ -101,6 +101,9 @@ export type Dictionary = {
     title: string;
     subtitle: string;
     share: string;
+    // Under feedback a patient gave in words and the team wrote down.
+    viaCall: string;
+    viaInPerson: string;
   };
   families: {
     eyebrow: string;

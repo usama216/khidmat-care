@@ -58,6 +58,8 @@ class PublicTestimonial(BaseModel):
     service: str | None
     rating: int
     quote: str
+    # Shown with the quote, e.g. "Shared on a call, written down by our team".
+    source: TestimonialSource
     published_at: datetime | None
 
 
@@ -102,7 +104,6 @@ class TestimonialUpdate(BaseModel):
 
 class TestimonialResponse(PublicTestimonial):
     phone: str | None
-    source: TestimonialSource
     status: TestimonialStatus
     consent: bool
     note: str | None

@@ -129,3 +129,9 @@ async def test_approve_edit_hide_and_delete(admin: AsyncClient) -> None:
 async def test_admin_endpoints_need_sign_in(client: AsyncClient) -> None:
     assert (await client.get(ADMIN)).status_code == 401
     assert (await client.post(ADMIN, json=MANUAL)).status_code == 401
+
+
+async def test_public_list_says_how_feedback_was_given(admin: AsyncClient) -> None:
+    await admin.post(ADMIN, json=MANUAL | {"source": "PHONE"})
+    public = (await admin.get(PUBLIC)).json()
+    assert public[0]["source"] == "PHONE"

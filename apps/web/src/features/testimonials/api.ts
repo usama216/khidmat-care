@@ -15,12 +15,12 @@ export type PublicTestimonial = {
   service: string | null;
   rating: number;
   quote: string;
+  source: TestimonialSource;
   published_at: string | null;
 };
 
 export type Testimonial = PublicTestimonial & {
   phone: string | null;
-  source: TestimonialSource;
   status: TestimonialStatus;
   consent: boolean;
   note: string | null;

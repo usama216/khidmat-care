@@ -439,6 +439,8 @@ export const en: Dictionary = {
     title: "Families across Lahore on their care at home",
     subtitle: "In their own words, shared with their permission.",
     share: "Share your feedback",
+    viaCall: "Told us on a call · written down by our team",
+    viaInPerson: "Told us at a visit · written down by our team",
   },
   families: {
     eyebrow: "For families abroad",

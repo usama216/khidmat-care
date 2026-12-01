@@ -86,6 +86,9 @@ export function Testimonials({ t }: { t: Dictionary }) {
                       {[item.service, item.area].filter(Boolean).join(" · ")}
                     </p>
                   ) : null}
+                  {item.source === "PHONE" || item.source === "IN_PERSON" ? (
+                    <p className="mt-1 text-xs text-stone-400">{item.source === "PHONE" ? s.viaCall : s.viaInPerson}</p>
+                  ) : null}
                 </figcaption>
               </figure>
             </li>
