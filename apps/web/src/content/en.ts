@@ -4,15 +4,15 @@ export const en: Dictionary = {
   locale: "en",
   dir: "ltr",
   meta: {
-    title: "Khidmat Home Care: Home Physiotherapy in Lahore",
+    title: "Physiotherapist at Home in Lahore | Khidmat Home Care",
     description:
-      "Verified physiotherapists visit you at home in Lahore, for post-surgery rehab, stroke, back pain and elderly care. Prices confirmed before your visit, and progress recorded after every session.",
+      "Physiotherapist at home in Lahore: verified physios for post-surgery rehab, stroke, back pain and elderly care. Price shown before you book. Female physio on request.",
   },
   pages: {
     home: {
-      title: "Khidmat Home Care: Home Physiotherapy in Lahore",
+      title: "Physiotherapist at Home in Lahore | Khidmat Home Care",
       description:
-        "Verified physiotherapists visit you at home in Lahore, for post-surgery rehab, stroke, back pain and elderly care. Prices confirmed before your visit, and progress recorded after every session.",
+        "Physiotherapist at home in Lahore: verified physios for post-surgery rehab, stroke, back pain and elderly care. Price shown before you book. Female physio on request.",
     },
     services: {
       title: "Home Physiotherapy Services in Lahore | Khidmat Home Care",
@@ -64,7 +64,7 @@ export const en: Dictionary = {
   },
   hero: {
     titleStart: "Expert physiotherapy,",
-    titleHighlight: "at home.",
+    titleHighlight: "at home in Lahore.",
     subtitle:
       "A verified physiotherapist comes to your home after surgery, a stroke or an injury, and for elderly care. You know the price before the first visit, can ask for a female physio, and your family can follow the progress.",
     primary: "Book on WhatsApp",
@@ -716,6 +716,7 @@ export const en: Dictionary = {
     privacy: "Privacy policy",
     physioAgreement: "Physiotherapist agreement",
     englishOnly: "",
+    areas: "Areas we cover in Lahore",
     location: "Lahore, Pakistan · Remote team",
     rights: "Khidmat Home Care. All rights reserved.",
     disclaimer: "Khidmat Home Care connects patients with independent, verified physiotherapists.",

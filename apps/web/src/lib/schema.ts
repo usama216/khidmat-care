@@ -1,6 +1,7 @@
 import { lahoreAreas, site } from "@/config/site";
 import type { Dictionary } from "@/content/types";
 import { localePath } from "./routes";
+import { areaPath, areaSlug } from "@/content/areas";
 
 /** The business as search engines should know it, referenced by every page's structured data. */
 export function organization(t: Dictionary) {
@@ -19,7 +20,7 @@ export function organization(t: Dictionary) {
     email: site.supportEmail,
     areaServed: [
       { "@type": "City", name: "Lahore" },
-      ...lahoreAreas.map((name) => ({ "@type": "Place", name: `${name}, Lahore` })),
+      ...lahoreAreas.map((name) => ({ "@type": "Place", name: `${name}, Lahore`, url: `${site.url}${areaPath(areaSlug(name))}` })),
     ],
     address: { "@type": "PostalAddress", addressLocality: "Lahore", addressCountry: "PK" },
     medicalSpecialty: "https://schema.org/Physiotherapy",

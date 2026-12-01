@@ -6,7 +6,7 @@ function env(value: string | undefined, fallback: string) {
   return value?.trim() || fallback;
 }
 
-const phone = env(process.env.NEXT_PUBLIC_PHONE, "+923000080216");
+const phone = env(process.env.NEXT_PUBLIC_PHONE, "+923130880216");
 
 export const site = {
   name: "Khidmat Home Care",
@@ -17,7 +17,7 @@ export const site = {
   allowIndexing: process.env.NEXT_PUBLIC_ALLOW_INDEXING === "true",
 
   // Country code + number, digits only (wa.me format).
-  whatsappNumber: env(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER, "923000080216").replace(/\D/g, ""),
+  whatsappNumber: env(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER, "923130880216").replace(/\D/g, ""),
   phone,
   phoneDisplay: formatPakistaniPhone(phone),
   supportEmail: env(process.env.NEXT_PUBLIC_SUPPORT_EMAIL, "support@khidmathomecare.com"),

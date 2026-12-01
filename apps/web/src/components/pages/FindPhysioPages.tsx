@@ -3,7 +3,7 @@ import { PageHero } from "@/components/site/blocks";
 import { SiteShell } from "@/components/site/SiteShell";
 import { PhysioDirectory } from "@/features/public/PhysioDirectory";
 import { PhysioProfileView } from "@/features/public/PhysioProfileView";
-import { lahoreAreas } from "@/config/site";
+import { areaPath, areas, areasPath } from "@/content/areas";
 import { serviceIds } from "@/content/types";
 import { findPhysioPath, servicePath } from "@/lib/routes";
 
@@ -27,12 +27,20 @@ export function FindPhysioPage() {
         </h2>
         <p className="mt-2 max-w-2xl text-stone-600">
           Patients can ask for a home visit in these areas. Who is free depends on the day, so choose your area above or
-          send a request. Not listed? Message us and we&apos;ll check.
+          send a request. Not listed? Message us and we&apos;ll check.{" "}
+          <a href={areasPath} className="font-medium text-brand-700 hover:underline">
+            See all areas
+          </a>
         </p>
         <ul className="mt-6 flex flex-wrap gap-2">
-          {lahoreAreas.map((area) => (
-            <li key={area} className="rounded-full bg-white px-4 py-2 text-sm text-stone-700 ring-1 ring-stone-200">
-              {area}
+          {areas.map((area) => (
+            <li key={area.slug}>
+              <a
+                href={areaPath(area.slug)}
+                className="block rounded-full bg-white px-4 py-2 text-sm text-stone-700 ring-1 ring-stone-200 transition hover:text-brand-800 hover:ring-brand-300"
+              >
+                {area.name}
+              </a>
             </li>
           ))}
         </ul>

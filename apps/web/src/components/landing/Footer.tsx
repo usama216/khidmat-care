@@ -2,6 +2,7 @@ import { Mail, MapPin, Phone } from "lucide-react";
 import { serviceIds, type Dictionary } from "@/content/types";
 import { site } from "@/config/site";
 import { findPhysioPath, linkPath, localePath, servicePath } from "@/lib/routes";
+import { areaPath, areas, areasPath } from "@/content/areas";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { Logo } from "@/components/ui/Logo";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
@@ -109,7 +110,23 @@ export function Footer({ t }: { t: Dictionary }) {
           </div>
         </div>
 
-        <div className="mt-12">
+        {/* Every page links to every area page, so search engines find and value them. */}
+        <nav aria-label={f.areas} className="mt-12 border-t border-white/10 pt-8">
+          <a href={areasPath} hrefLang="en" className="text-sm font-semibold text-white hover:underline">
+            {f.areas}
+          </a>
+          <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            {areas.map((area) => (
+              <li key={area.slug}>
+                <a href={areaPath(area.slug)} hrefLang="en" className="transition hover:text-white">
+                  <span lang="en">{area.name}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="mt-10">
           <EmergencyNotice t={t} tone="dark" />
         </div>
 

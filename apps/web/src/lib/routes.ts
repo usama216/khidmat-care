@@ -1,4 +1,5 @@
 import { serviceIds, type Locale } from "@/content/types";
+import { areaPath, areas, areasPath } from "@/content/areas";
 
 /** Adds the language prefix: "/services/" stays as is in English and becomes "/ur/services/". */
 export function localePath(locale: Locale, path: string) {
@@ -24,10 +25,13 @@ export const bilingualPaths = [
 // The physiotherapist directory, where patients compare and book. English only, like booking.
 export const findPhysioPath = "/physiotherapists/";
 
-// Legal pages and the directory are in English only for now.
-export const englishOnlyPaths = [findPhysioPath, "/terms/", "/privacy/", "/physio-agreement/"];
+// One page per area of Lahore, so searches like "physiotherapist in DHA Lahore" find a page about it.
+export const areaPaths = [areasPath, ...areas.map((area) => areaPath(area.slug))];
+
+// Legal pages, the directory and the area pages are in English only for now.
+export const englishOnlyPaths = [findPhysioPath, ...areaPaths, "/terms/", "/privacy/", "/physio-agreement/"];
 
 /** Links to English-only pages keep their English address from the Urdu site. */
 export function linkPath(locale: Locale, path: string) {
-  return path === findPhysioPath ? path : localePath(locale, path);
+  return path === findPhysioPath || path.startsWith(areasPath) ? path : localePath(locale, path);
 }

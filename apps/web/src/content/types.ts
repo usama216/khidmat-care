@@ -227,6 +227,7 @@ export type Dictionary = {
     privacy: string;
     physioAgreement: string;
     englishOnly: string;
+    areas: string;
     location: string;
     rights: string;
     disclaimer: string;
