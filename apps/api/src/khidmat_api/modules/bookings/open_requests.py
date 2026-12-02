@@ -52,7 +52,12 @@ from khidmat_api.modules.providers.models import (
     ProviderService,
     ProviderStatus,
 )
-from khidmat_api.modules.providers.service import LOCAL_TIMEZONE, bookable_filters
+from khidmat_api.modules.providers.service import (
+    LOCAL_TIMEZONE,
+    bookable_filters,
+    can_take_orders,
+    use_free_order,
+)
 
 logger = structlog.get_logger("khidmat.open_requests")
 
@@ -273,12 +278,13 @@ async def list_open_requests(session: AsyncSession, provider: Provider) -> list[
         )
     )
     minimum = (await get_platform_settings(session)).minimum_balance_pkr
+    funded = can_take_orders(provider, minimum)
     results = []
     for booking in bookings:
         reason = None
         if provider.fee_pkr is None:
             reason = "Set your fee first."
-        elif provider.balance_pkr < minimum:
+        elif not funded:
             reason = f"Top up: your balance is below the Rs {minimum:,} minimum."
         else:
             try:
@@ -336,6 +342,7 @@ async def pick_open_request(
     _price_from(picked, booking)
     booking.provider_id = picked.id
     booking.status = BookingStatus.ACTIVE
+    use_free_order(picked, booking.id)
     booking.hold_expires_at = None
     session.add(
         BookingAssignment(
@@ -438,7 +445,7 @@ async def check_alerts(session: AsyncSession, booking: Booking) -> list[AlertChe
             reasons.append("Turned WhatsApp alerts off.")
         if provider.fee_pkr is None:
             reasons.append("No fee set.")
-        if provider.balance_pkr < platform.minimum_balance_pkr:
+        if not can_take_orders(provider, platform.minimum_balance_pkr):
             reasons.append(f"Balance is below the Rs {platform.minimum_balance_pkr:,} minimum.")
         if booking.service_type_id not in services:
             reasons.append(f"Doesn't treat {service.name if service else 'this'}.")

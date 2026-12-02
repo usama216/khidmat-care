@@ -138,6 +138,8 @@ export type WalletSummary = {
   balance_pkr: number;
   minimum_balance_pkr: number;
   can_accept_orders: boolean;
+  // No order yet: the first one needs no balance and its first session has no commission.
+  free_first_order: boolean;
   topup_instructions: string;
 };
 export type WalletTransaction = {
@@ -172,6 +174,7 @@ export type ProviderDashboard = {
   balance_pkr: number;
   minimum_balance_pkr: number;
   can_accept_orders: boolean;
+  free_first_order: boolean;
   rating_avg: number;
   rating_count: number;
   new_offers: number;

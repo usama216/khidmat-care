@@ -16,6 +16,7 @@ import {
   MapPin,
   Star,
   Wallet,
+  Gift,
 } from "lucide-react";
 import { Section, StatCard } from "@/components/admin/records";
 import { adminButton, Card, EmptyState, ErrorState, Skeleton } from "@/components/admin/ui";
@@ -148,6 +149,16 @@ function Alerts({ data, profile }: { data: ProviderDashboard; profile: ProviderP
           </span>
           <span className="text-sm font-semibold">See requests</span>
         </Link>
+      ) : null}
+      {data.status === "APPROVED" && data.free_first_order ? (
+        <div className="flex items-center gap-3 rounded-xl bg-brand-50 p-4 text-brand-950 ring-1 ring-brand-200">
+          <Gift className="size-5 shrink-0 text-brand-700" aria-hidden="true" />
+          <span className="flex-1 text-sm">
+            <strong className="font-semibold">Your first appointment is free.</strong> Take it without a balance,
+            and we take no commission on its first session. After that, keep at least{" "}
+            {formatPkr(data.minimum_balance_pkr)} in your balance.
+          </span>
+        </div>
       ) : null}
       {data.status === "APPROVED" && !data.can_accept_orders ? (
         <Link

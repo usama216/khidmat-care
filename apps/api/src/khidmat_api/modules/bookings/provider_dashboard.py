@@ -46,6 +46,8 @@ class ProviderDashboard(BaseModel):
     balance_pkr: int
     minimum_balance_pkr: int
     can_accept_orders: bool
+    # No order yet: the first one needs no balance and its first session has no commission.
+    free_first_order: bool
     rating_avg: float
     rating_count: int
     new_offers: int
@@ -149,11 +151,13 @@ async def provider_dashboard(session: AsyncSession, provider: Provider) -> Provi
             )
         )
 
+    free_first = provider.free_order_available
     return ProviderDashboard(
         status=provider.status.value,
         balance_pkr=provider.balance_pkr,
         minimum_balance_pkr=platform.minimum_balance_pkr,
-        can_accept_orders=provider.balance_pkr >= platform.minimum_balance_pkr,
+        can_accept_orders=free_first or provider.balance_pkr >= platform.minimum_balance_pkr,
+        free_first_order=free_first,
         rating_avg=provider.rating_avg,
         rating_count=provider.rating_count,
         new_offers=await _count_bookings(BookingStatus.AWAITING_ACCEPTANCE),

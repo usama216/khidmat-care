@@ -404,12 +404,29 @@ async def decide_provider(
 # Public -----------------------------------------------------------------------------------------
 
 
+def funded_filter(minimum_balance: int) -> Any:
+    """Has the minimum balance, or still has the free first order."""
+    return or_(Provider.balance_pkr >= minimum_balance, Provider.free_order_available)
+
+
+def can_take_orders(provider: Provider, minimum_balance: int) -> bool:
+    return provider.balance_pkr >= minimum_balance or provider.free_order_available
+
+
+def use_free_order(provider: Provider, booking_id: UUID) -> None:
+    """Called when a physiotherapist takes an order. Their first one is the free one."""
+    if provider.free_order_available:
+        provider.free_order_available = False
+        provider.free_order_booking_id = booking_id
+
+
 def bookable_filters(minimum_balance: int) -> list[Any]:
-    """Who patients can book: approved, active, funded and with a fee set."""
+    """Who patients can book: approved, active, funded (or on their free first order) and with
+    a fee set."""
     return [
         Provider.status == ProviderStatus.APPROVED,
         User.is_active,
-        Provider.balance_pkr >= minimum_balance,
+        funded_filter(minimum_balance),
         Provider.fee_pkr.is_not(None),
     ]
 

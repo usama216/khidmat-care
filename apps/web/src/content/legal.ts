@@ -11,7 +11,7 @@ export type LegalDocument = {
   sections: LegalSection[];
 };
 
-const EFFECTIVE = "25 November 2026";
+const EFFECTIVE = "2 December 2026";
 
 export const terms: LegalDocument = {
   path: "/terms/",
@@ -255,7 +255,8 @@ export const physioAgreement: LegalDocument = {
         "Khidmat Home Care charges a commission on each completed session, as a percentage of the session fee. The current rate is shown on our website and in your dashboard.",
         "The commission rate is fixed when an order is placed. Changes apply only to new orders.",
         "Commission is deducted from a prepaid balance you keep with us, only after a session is completed.",
-        "You need at least the minimum balance shown in your dashboard to receive new orders. Your balance can fall below zero if commission is due; please top up to continue.",
+        "Your first order needs no balance, and no commission is charged on the first session of that order. This applies once, to the first order you accept.",
+        "After your first order, you need at least the minimum balance shown in your dashboard to receive new orders. Your balance can fall below zero if commission is due; please top up to continue.",
         "Top-ups are added after our team verifies the payment. Every top-up and deduction is shown in your dashboard.",
         "When you leave the platform, contact us about any remaining balance.",
       ],

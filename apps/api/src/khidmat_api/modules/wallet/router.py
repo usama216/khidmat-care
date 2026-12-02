@@ -39,6 +39,8 @@ class WalletSummary(BaseModel):
     balance_pkr: int
     minimum_balance_pkr: int
     can_accept_orders: bool
+    # No order yet: the first one needs no balance and its first session has no commission.
+    free_first_order: bool
     topup_instructions: str
 
 
@@ -113,10 +115,12 @@ class BalanceAdjustment(BaseModel):
 async def my_wallet(user: ProviderUserDep, session: SessionDep) -> WalletSummary:
     provider = await require_provider_for_user(session, user.id)
     platform = await get_platform_settings(session)
+    free_first = provider.free_order_available
     return WalletSummary(
         balance_pkr=provider.balance_pkr,
         minimum_balance_pkr=platform.minimum_balance_pkr,
-        can_accept_orders=provider.balance_pkr >= platform.minimum_balance_pkr,
+        can_accept_orders=free_first or provider.balance_pkr >= platform.minimum_balance_pkr,
+        free_first_order=free_first,
         topup_instructions=platform.topup_instructions,
     )
 

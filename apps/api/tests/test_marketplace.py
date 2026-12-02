@@ -164,6 +164,12 @@ async def world(app: FastAPI, client: AsyncClient, session: AsyncSession) -> Asy
         area_id=area_id,
     )
     await _top_up(physio, admin, 2000, "TXN-1")
+    # An established physiotherapist. The free first order has its own tests with a new one.
+    await session.execute(
+        update(Provider).where(Provider.id == UUID(provider_id)).values(free_order_available=False)
+    )
+    await session.flush()
+    session.expire_all()
 
     patient = _client(app)
     await patient.post(
@@ -832,6 +838,66 @@ async def test_low_balance_blocks_new_orders_but_not_accepted_ones(world: World)
 
     await _finish(world, job["sessions"][0]["id"])
     assert (await world.physio.get(f"{API}/provider/wallet")).json()["balance_pkr"] == -100
+
+
+async def _new_physio(app: FastAPI, world: World) -> tuple[AsyncClient, str]:
+    """Approved, with no balance and no orders yet."""
+    return await _register_physio(
+        app,
+        world.admin,
+        phone="03001000009",
+        cnic="35202-7654321-9",
+        service_id=world.service_id,
+        area_id=world.area_id,
+    )
+
+
+async def test_first_order_needs_no_balance_and_its_first_session_is_free(
+    app: FastAPI, world: World, session: AsyncSession
+) -> None:
+    physio, provider_id = await _new_physio(app, world)
+    wallet = (await physio.get(f"{API}/provider/wallet")).json()
+    assert wallet["balance_pkr"] == 0
+    assert wallet["can_accept_orders"] is True
+    assert wallet["free_first_order"] is True
+    listed = {item["id"] for item in (await world.patient.get(f"{API}/physios")).json()}
+    assert provider_id in listed
+
+    first = World(**(vars(world) | {"physio": physio, "provider_id": provider_id}))
+    booking = await _book(first, package=world.package_id)
+    job = await _accept(first, booking["id"])
+    await _finish(first, job["sessions"][0]["id"])
+    # No commission on the first session of the free order.
+    assert (await physio.get(f"{API}/provider/wallet")).json()["balance_pkr"] == 0
+
+    # Its later sessions are charged as usual, even if the balance goes negative.
+    later = await physio.post(
+        f"{API}/provider/jobs/{booking['id']}/sessions", json={"start_at": _at(days=5).isoformat()}
+    )
+    assert later.status_code == 201, later.text
+    await _finish(first, later.json()["session_id"])
+    assert (await physio.get(f"{API}/provider/wallet")).json()["balance_pkr"] < 0
+
+    # The free order is used up: no more orders until they top up.
+    wallet = (await physio.get(f"{API}/provider/wallet")).json()
+    assert wallet["free_first_order"] is False
+    assert wallet["can_accept_orders"] is False
+    listed = {item["id"] for item in (await world.patient.get(f"{API}/physios")).json()}
+    assert provider_id not in listed
+    await physio.aclose()
+
+
+async def test_a_declined_offer_keeps_the_free_order(app: FastAPI, world: World) -> None:
+    physio, provider_id = await _new_physio(app, world)
+    first = World(**(vars(world) | {"physio": physio, "provider_id": provider_id}))
+    booking = await _book(first)
+    declined = await physio.post(
+        f"{API}/provider/jobs/{booking['id']}/respond",
+        json={"accept": False, "reason": "Not free then"},
+    )
+    assert declined.status_code == 200, declined.text
+    assert (await physio.get(f"{API}/provider/wallet")).json()["free_first_order"] is True
+    await physio.aclose()
 
 
 async def test_minimum_balance_can_be_changed(world: World) -> None:

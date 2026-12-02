@@ -38,7 +38,11 @@ from khidmat_api.modules.identity.models import User
 from khidmat_api.modules.patients.models import Patient
 from khidmat_api.modules.payments.models import Payment
 from khidmat_api.modules.providers.models import Provider, ProviderStatus
-from khidmat_api.modules.providers.service import get_provider_lists
+from khidmat_api.modules.providers.service import (
+    can_take_orders,
+    get_provider_lists,
+    use_free_order,
+)
 from khidmat_api.modules.wallet.service import charge_commission
 
 # Numbers are exchanged from this point before a session, and cancelling stops.
@@ -105,7 +109,7 @@ async def _require_bookable_provider(
     if provider is None or provider.status != ProviderStatus.APPROVED:
         raise ConflictError("This physiotherapist isn't available.")
     minimum = (await get_platform_settings(session)).minimum_balance_pkr
-    if provider.balance_pkr < minimum or provider.fee_pkr is None:
+    if not can_take_orders(provider, minimum) or provider.fee_pkr is None:
         raise ConflictError("This physiotherapist isn't available right now.")
     services, areas = await get_provider_lists(session, provider_id)
     if service_type_id not in services:
@@ -292,7 +296,7 @@ async def respond_to_offer(
 
     if accept:
         minimum = (await get_platform_settings(session)).minimum_balance_pkr
-        if provider.balance_pkr < minimum:
+        if not can_take_orders(provider, minimum):
             raise ConflictError(
                 f"Your balance is below the Rs {minimum:,} minimum. Top up to accept new orders."
             )
@@ -307,6 +311,7 @@ async def respond_to_offer(
         )
         assignment.status = AssignmentStatus.ACCEPTED
         booking.status = BookingStatus.ACTIVE
+        use_free_order(provider, booking.id)
         await _add_session(session, booking, provider.id, booking.preferred_start_at, user.id)
     else:
         if not reason:
@@ -520,6 +525,9 @@ async def advance_session(
             )
         )
         amount, commission = session_money(booking, done or 0)
+        # The first session of a physiotherapist's free first order has no commission.
+        if booking.id == provider.free_order_booking_id and not done:
+            commission = 0
         session.add(
             Payment(
                 booking_id=booking.id,

@@ -73,6 +73,11 @@ class Provider(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     # Prepaid balance. Kept here for quick checks; wallet_transactions is the full history.
     balance_pkr: Mapped[int] = mapped_column(default=0, server_default="0")
+    # A new physiotherapist's first order needs no balance, and its first session has no
+    # commission. Used up when they take their first order.
+    free_order_available: Mapped[bool] = mapped_column(default=True, server_default=true())
+    # The order that used it. No foreign key: bookings already points at providers.
+    free_order_booking_id: Mapped[UUID | None]
     approved_at: Mapped[datetime | None]
     # Denormalised from reviews so listing and filtering providers doesn't aggregate each time.
     rating_avg: Mapped[float] = mapped_column(default=0)
