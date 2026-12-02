@@ -18,6 +18,7 @@ export function organization(t: Dictionary) {
     description: t.pages.home.description,
     telephone: site.phone,
     email: site.supportEmail,
+    sameAs: Object.values(site.social),
     areaServed: [
       { "@type": "City", name: "Lahore" },
       ...lahoreAreas.map((name) => ({ "@type": "Place", name: `${name}, Lahore`, url: `${site.url}${areaPath(areaSlug(name))}` })),

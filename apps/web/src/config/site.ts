@@ -21,6 +21,12 @@ export const site = {
   phone,
   phoneDisplay: formatPakistaniPhone(phone),
   supportEmail: env(process.env.NEXT_PUBLIC_SUPPORT_EMAIL, "support@khidmathomecare.com"),
+  // Official social pages. Listed in the structured data (sameAs) and the footer, so search
+  // engines know they belong to this business. Keep name, phone and website the same on them.
+  social: {
+    instagram: "https://www.instagram.com/khidmathomecare/",
+    facebook: "https://www.facebook.com/p/Khidmat-Home-Care-61596890492853/",
+  },
   // Search Console's "HTML tag" code. Not needed when the domain is verified through DNS.
   googleVerification: env(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION, ""),
   // Meta (Facebook/Instagram) Pixel for measuring ads. Not loaded when empty.

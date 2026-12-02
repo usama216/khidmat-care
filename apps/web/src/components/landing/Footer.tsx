@@ -1,18 +1,19 @@
 import { Mail, MapPin, Phone } from "lucide-react";
 import { serviceIds, type Dictionary } from "@/content/types";
 import { site } from "@/config/site";
-import { findPhysioPath, linkPath, localePath, servicePath } from "@/lib/routes";
-import { areaPath, areas, areasPath } from "@/content/areas";
+import { chargesPath, femalePath, findPhysioPath, linkPath, localePath, servicePath } from "@/lib/routes";
+import { areaName, areaPath, areas, areasPath } from "@/content/areas";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { Logo } from "@/components/ui/Logo";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { FacebookIcon, InstagramIcon } from "@/components/ui/SocialIcons";
 import { EmergencyNotice } from "./EmergencyNotice";
 
 export function Footer({ t }: { t: Dictionary }) {
   const f = t.footer;
   const year = new Date().getFullYear();
   const link = (path: string) => localePath(t.locale, path);
-  const pages = [...t.nav.links.slice(0, 1), { href: findPhysioPath, label: t.nav.find }, ...t.nav.links.slice(1), { href: "/for-physiotherapists/", label: t.nav.physios }];
+  const pages = [...t.nav.links.slice(0, 1), { href: findPhysioPath, label: t.nav.find }, { href: chargesPath, label: f.charges }, { href: femalePath, label: f.female }, ...t.nav.links.slice(1), { href: "/for-physiotherapists/", label: t.nav.physios }];
   // Legal pages exist in English only, so they keep the English path from every language.
   const legal = [
     { href: "/terms/", label: f.terms },
@@ -107,19 +108,37 @@ export function Footer({ t }: { t: Dictionary }) {
                 {f.location}
               </li>
             </ul>
+            <ul className="mt-5 flex items-center gap-3">
+              {[
+                { href: site.social.instagram, label: "Instagram", Icon: InstagramIcon },
+                { href: site.social.facebook, label: "Facebook", Icon: FacebookIcon },
+              ].map(({ href, label, Icon }) => (
+                <li key={label}>
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer me"
+                    aria-label={`${site.name} on ${label}`}
+                    className="flex size-10 items-center justify-center rounded-full bg-white/5 text-stone-300 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <Icon className="size-5" />
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 
         {/* Every page links to every area page, so search engines find and value them. */}
         <nav aria-label={f.areas} className="mt-12 border-t border-white/10 pt-8">
-          <a href={areasPath} hrefLang="en" className="text-sm font-semibold text-white hover:underline">
+          <a href={link(areasPath)} className="text-sm font-semibold text-white hover:underline">
             {f.areas}
           </a>
           <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
             {areas.map((area) => (
               <li key={area.slug}>
-                <a href={areaPath(area.slug)} hrefLang="en" className="transition hover:text-white">
-                  <span lang="en">{area.name}</span>
+                <a href={link(areaPath(area.slug))} className="transition hover:text-white">
+                  {areaName(area, t.locale)}
                 </a>
               </li>
             ))}

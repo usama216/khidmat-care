@@ -6,13 +6,13 @@ export const en: Dictionary = {
   meta: {
     title: "Physiotherapist at Home in Lahore | Khidmat Home Care",
     description:
-      "Physiotherapist at home in Lahore: verified physios for post-surgery rehab, stroke, back pain and elderly care. Price shown before you book. Female physio on request.",
+      "Physiotherapist at home in Lahore: verified physios for post-surgery rehab, stroke, back pain and elderly care. Price before you book. Female physio too.",
   },
   pages: {
     home: {
       title: "Physiotherapist at Home in Lahore | Khidmat Home Care",
       description:
-        "Physiotherapist at home in Lahore: verified physios for post-surgery rehab, stroke, back pain and elderly care. Price shown before you book. Female physio on request.",
+        "Physiotherapist at home in Lahore: verified physios for post-surgery rehab, stroke, back pain and elderly care. Price before you book. Female physio too.",
     },
     services: {
       title: "Home Physiotherapy Services in Lahore | Khidmat Home Care",
@@ -136,7 +136,7 @@ export const en: Dictionary = {
         meta: {
           title: "Physiotherapy at Home After Surgery in Lahore | Khidmat Home Care",
           description:
-            "Rehab at home after knee or hip replacement, fractures and spine surgery. A verified physiotherapist visits you in Lahore, so you don't travel while you heal.",
+            "Rehab at home after knee or hip replacement, fractures and spine surgery. A verified physiotherapist visits you in Lahore, so you don't travel to heal.",
         },
         headline: "Physiotherapy at home after surgery",
         intro:
@@ -726,6 +726,8 @@ export const en: Dictionary = {
     physioAgreement: "Physiotherapist agreement",
     englishOnly: "",
     areas: "Areas we cover in Lahore",
+    charges: "Physiotherapy charges",
+    female: "Female physiotherapist",
     location: "Lahore, Pakistan · Remote team",
     rights: "Khidmat Home Care. All rights reserved.",
     disclaimer: "Khidmat Home Care connects patients with independent, verified physiotherapists.",

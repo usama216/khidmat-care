@@ -237,6 +237,8 @@ export type Dictionary = {
     physioAgreement: string;
     englishOnly: string;
     areas: string;
+    charges: string;
+    female: string;
     location: string;
     rights: string;
     disclaimer: string;

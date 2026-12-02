@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { AreaDetailPage } from "@/components/pages/AreaPages";
-import { areaPath, areas, findArea } from "@/content/areas";
+import { en } from "@/content/en";
+import { areaCopy, areaName, areaPath, areas, findArea } from "@/content/areas";
 import { pageMetadata } from "@/lib/metadata";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -15,17 +16,17 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props) {
   const area = findArea((await params).slug);
   if (!area) return {};
+  const name = areaName(area, "en");
   return pageMetadata({
     locale: "en",
     path: areaPath(area.slug),
-    title: `Physiotherapist at Home in ${area.name}, Lahore | Khidmat Home Care`,
-    description: `Verified physiotherapists visit homes in ${area.name}, Lahore for post-surgery rehab, stroke, back and knee pain and elderly care. Price shown before you book.`,
-    bilingual: false,
+    title: areaCopy.en.metaTitle(name),
+    description: areaCopy.en.metaDescription(name),
   });
 }
 
 export default async function Page({ params }: Props) {
   const area = findArea((await params).slug);
   if (!area) notFound();
-  return <AreaDetailPage area={area} />;
+  return <AreaDetailPage t={en} area={area} />;
 }

@@ -4,7 +4,7 @@ import { bilingualPaths, englishOnlyPaths, localePath } from "@/lib/routes";
 
 // When the public pages last changed. Update it with the content: search engines ignore dates
 // that move on every deploy.
-const CONTENT_UPDATED = "2026-12-01";
+const CONTENT_UPDATED = "2026-12-02";
 
 export const dynamic = "force-static";
 
