@@ -73,7 +73,8 @@ export function WeekNavigator({ start, onChange }: { start: string; onChange: (s
 }
 
 function hoursFor(view: CalendarView, day: string) {
-  const rows = view.weekly_hours.filter((row) => row.day_of_week === weekday(day));
+  const own = (view.day_hours ?? []).filter((row) => row.day === day);
+  const rows = own.length ? own : view.weekly_hours.filter((row) => row.day_of_week === weekday(day));
   if (rows.length === 0) return "Day off";
   return rows.map((row) => `${minuteLabel(row.start_minute)} to ${minuteLabel(row.end_minute)}`).join(", ");
 }

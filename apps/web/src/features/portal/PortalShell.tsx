@@ -7,6 +7,7 @@ import { LogOut } from "lucide-react";
 import { adminButton, Skeleton } from "@/components/admin/ui";
 import { LogoImage, LogoMark } from "@/components/ui/Logo";
 import { isStaff, useCurrentUser, useLogout, type CurrentUser } from "@/features/auth/auth";
+import { ImpersonationBanner } from "@/features/auth/Impersonation";
 import { cn } from "@/lib/cn";
 
 const NAV: Record<string, { href: string; label: string }[]> = {
@@ -83,6 +84,7 @@ export function PortalHeader() {
 export function PortalPage({ children, wide }: { children: ReactNode; wide?: boolean }) {
   return (
     <div className="min-h-dvh bg-stone-50">
+      <ImpersonationBanner />
       <PortalHeader />
       <main className={cn("mx-auto p-4 sm:p-6", wide ? "max-w-5xl" : "max-w-3xl")}>{children}</main>
     </div>

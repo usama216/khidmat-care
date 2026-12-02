@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from khidmat_api.core.actor import impersonator_var
 from khidmat_api.modules.audit.models import AuditLog
 
 
@@ -20,6 +21,9 @@ def record_audit(
     ip_address: str | None = None,
 ) -> None:
     """Add an audit entry to the caller's transaction, so it commits with the change itself."""
+    impersonator = impersonator_var.get()
+    if impersonator is not None:
+        metadata = {**(metadata or {}), "impersonated_by": str(impersonator)}
     session.add(
         AuditLog(
             actor_id=actor_id,

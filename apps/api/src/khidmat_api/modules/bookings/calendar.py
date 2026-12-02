@@ -4,6 +4,7 @@ The physiotherapist sees it in their panel, and staff see the same view on the p
 """
 
 from datetime import UTC, date, datetime, timedelta
+from itertools import pairwise
 from typing import Literal
 from uuid import UUID
 
@@ -19,13 +20,14 @@ from khidmat_api.modules.bookings.models import (
 )
 from khidmat_api.modules.bookings.schedule import (
     OPEN_SESSION_STATUSES,
+    booking_window,
     hold_active,
     local_midnight,
 )
 from khidmat_api.modules.catalog.models import Area, ServiceType
 from khidmat_api.modules.patients.models import Patient
-from khidmat_api.modules.providers.models import Provider, ProviderTimeOff
-from khidmat_api.modules.providers.service import get_availability
+from khidmat_api.modules.providers.models import Provider, ProviderDayHours, ProviderTimeOff
+from khidmat_api.modules.providers.service import get_availability, get_day_hours
 
 MAX_CALENDAR_DAYS = 42
 MAX_TIME_OFF = timedelta(days=62)
@@ -33,6 +35,12 @@ MAX_TIME_OFF = timedelta(days=62)
 
 class WeeklyHours(BaseModel):
     day_of_week: int
+    start_minute: int
+    end_minute: int
+
+
+class DayHoursView(BaseModel):
+    day: date
     start_minute: int
     end_minute: int
 
@@ -67,6 +75,8 @@ class CalendarView(BaseModel):
     days: int
     slot_minutes: int
     weekly_hours: list[WeeklyHours]
+    # Dates planned on their own. Their hours replace the weekly hours.
+    day_hours: list[DayHoursView]
     time_off: list[TimeOffView]
     events: list[CalendarEvent]
 
@@ -178,6 +188,13 @@ async def provider_calendar(
             )
             for row in await get_availability(session, provider.id)
         ],
+        day_hours=[
+            DayHoursView(day=day, start_minute=begin, end_minute=finish)
+            for day, hours in (
+                await get_day_hours(session, provider.id, first, first + timedelta(days=days - 1))
+            ).items()
+            for begin, finish in hours
+        ],
         time_off=[
             TimeOffView(id=row.id, start_at=row.start_at, end_at=row.end_at, reason=row.reason)
             for row in time_off
@@ -201,6 +218,18 @@ async def add_time_off(
         raise ConflictError("This time has already passed.")
     if end_at - start_at > MAX_TIME_OFF:
         raise ConflictError("Block at most 62 days at a time.")
+    await _require_nothing_booked(session, provider, start_at, end_at)
+    row = ProviderTimeOff(
+        provider_id=provider.id, start_at=start_at, end_at=end_at, reason=reason or None
+    )
+    session.add(row)
+    await session.commit()
+    return row
+
+
+async def _require_nothing_booked(
+    session: AsyncSession, provider: Provider, start_at: datetime, end_at: datetime
+) -> None:
     booked = (
         await session.execute(
             select(Booking.number, TreatmentSession.scheduled_at, TreatmentSession.duration_minutes)
@@ -232,12 +261,6 @@ async def add_time_off(
         raise ConflictError(
             f"Order KC-{waiting} is waiting for your reply in this time. Reply to it first."
         )
-    row = ProviderTimeOff(
-        provider_id=provider.id, start_at=start_at, end_at=end_at, reason=reason or None
-    )
-    session.add(row)
-    await session.commit()
-    return row
 
 
 async def delete_time_off(session: AsyncSession, provider: Provider, time_off_id: UUID) -> None:
@@ -248,4 +271,102 @@ async def delete_time_off(session: AsyncSession, provider: Provider, time_off_id
     )
     if not result.rowcount:  # type: ignore[attr-defined]
         raise NotFoundError("This blocked time was not found.")
+    await session.commit()
+
+
+# Planning chosen dates --------------------------------------------------------------------------
+
+MAX_PLANNED_DAYS = 62
+
+
+def _check_days(days: list[date]) -> list[date]:
+    """Unique dates from today up to the furthest a patient can book, in order."""
+    today, last = booking_window()
+    chosen = sorted(set(days))
+    if not chosen:
+        raise ConflictError("Choose at least one date.")
+    if len(chosen) > MAX_PLANNED_DAYS:
+        raise ConflictError(f"Choose at most {MAX_PLANNED_DAYS} dates at a time.")
+    if chosen[0] < today:
+        raise ConflictError("Dates that have passed can't be changed.")
+    if chosen[-1] > last:
+        raise ConflictError("Patients can book only 60 days ahead. Choose earlier dates.")
+    return chosen
+
+
+def _runs(days: list[date]) -> list[tuple[date, date]]:
+    """Back-to-back dates joined into (first, last) runs, so a week off is one blocked stretch."""
+    runs: list[tuple[date, date]] = []
+    for day in days:
+        if runs and runs[-1][1] + timedelta(days=1) == day:
+            runs[-1] = (runs[-1][0], day)
+        else:
+            runs.append((day, day))
+    return runs
+
+
+async def _clear_days(session: AsyncSession, provider: Provider, days: list[date]) -> None:
+    """Remove the dates' own hours and any time off lying entirely inside them."""
+    await session.execute(
+        delete(ProviderDayHours).where(
+            ProviderDayHours.provider_id == provider.id, ProviderDayHours.day.in_(days)
+        )
+    )
+    for first, last in _runs(days):
+        await session.execute(
+            delete(ProviderTimeOff).where(
+                ProviderTimeOff.provider_id == provider.id,
+                ProviderTimeOff.start_at >= local_midnight(first),
+                ProviderTimeOff.end_at <= local_midnight(last + timedelta(days=1)),
+            )
+        )
+
+
+async def set_day_hours(
+    session: AsyncSession, provider: Provider, days: list[date], hours: list[tuple[int, int]]
+) -> None:
+    """Work these hours on these dates instead of the weekly hours. Visits already booked stay."""
+    chosen = _check_days(days)
+    ranges = sorted(hours)
+    if not ranges:
+        raise ConflictError("Add at least one time range, or mark the dates as days off.")
+    if any(end <= start for start, end in ranges):
+        raise ConflictError("Each end time must be after its start time.")
+    if any(second[0] < first[1] for first, second in pairwise(ranges)):
+        raise ConflictError("The time ranges overlap.")
+    await _clear_days(session, provider, chosen)
+    session.add_all(
+        ProviderDayHours(provider_id=provider.id, day=day, start_minute=start, end_minute=end)
+        for day in chosen
+        for start, end in ranges
+    )
+    await session.commit()
+
+
+async def set_days_off(
+    session: AsyncSession, provider: Provider, days: list[date], reason: str | None
+) -> None:
+    """Take whole dates off. Nothing changes unless every date is free of visits and offers."""
+    chosen = _check_days(days)
+    runs = _runs(chosen)
+    for first, last in runs:
+        await _require_nothing_booked(
+            session, provider, local_midnight(first), local_midnight(last + timedelta(days=1))
+        )
+    await _clear_days(session, provider, chosen)
+    session.add_all(
+        ProviderTimeOff(
+            provider_id=provider.id,
+            start_at=local_midnight(first),
+            end_at=local_midnight(last + timedelta(days=1)),
+            reason=reason or None,
+        )
+        for first, last in runs
+    )
+    await session.commit()
+
+
+async def reset_days(session: AsyncSession, provider: Provider, days: list[date]) -> None:
+    """Go back to the weekly hours on these dates."""
+    await _clear_days(session, provider, _check_days(days))
     await session.commit()

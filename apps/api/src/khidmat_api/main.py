@@ -26,6 +26,7 @@ from khidmat_api.modules.contact.router import router as contact_router
 from khidmat_api.modules.feedback.router import router as feedback_admin_router
 from khidmat_api.modules.files.router import router as files_router
 from khidmat_api.modules.health.router import router as health_router
+from khidmat_api.modules.identity.router import admin_router as impersonation_admin_router
 from khidmat_api.modules.identity.router import router as auth_router
 from khidmat_api.modules.identity.staff_router import router as staff_admin_router
 from khidmat_api.modules.notifications.whatsapp import create_whatsapp_sender
@@ -92,6 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(catalog_admin_router)
     api_v1.include_router(audit_admin_router)
     api_v1.include_router(staff_admin_router)
+    api_v1.include_router(impersonation_admin_router)
     api_v1.include_router(settings_router)
     api_v1.include_router(catalog_public_router)
     api_v1.include_router(files_router)

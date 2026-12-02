@@ -17,6 +17,8 @@ class Permission(StrEnum):
     FINANCE_MANAGE = "finance.manage"
     SETTINGS_MANAGE = "settings.manage"
     REPORTS_VIEW = "reports.view"
+    # Open a patient's or physio's own panel to help them. Every use is in the audit log.
+    USERS_IMPERSONATE = "users.impersonate"
 
 
 STAFF_ROLES = frozenset(

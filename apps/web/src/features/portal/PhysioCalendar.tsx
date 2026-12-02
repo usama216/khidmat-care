@@ -27,12 +27,13 @@ import {
   useSavePractice,
 } from "./api";
 import { AvailabilityForm, ApplicationBanner } from "./PhysioPages";
+import { DayPlanner } from "./DayPlanner";
 
-type Tab = "calendar" | "hours";
+type Tab = "plan" | "calendar" | "hours";
 
 export function PhysioCalendarPage() {
   const profile = useProviderProfile();
-  const [tab, setTab] = useState<Tab>("calendar");
+  const [tab, setTab] = useState<Tab>("plan");
 
   if (profile.isPending) return <Skeleton className="h-96 w-full" />;
   if (profile.isError) return <ErrorState onRetry={() => void profile.refetch()} />;
@@ -48,7 +49,7 @@ export function PhysioCalendarPage() {
     <>
       <PageHeader
         title="Calendar"
-        description="Your visits, orders waiting for a reply and blocked time. Patients only see your free times. Times are Pakistan time."
+        description="Choose when patients can book you. Times are Pakistan time."
       />
       <div className="mt-4">
         <Tabs
@@ -56,16 +57,23 @@ export function PhysioCalendarPage() {
           value={tab}
           onChange={setTab}
           tabs={[
-            { value: "calendar", label: "Week" },
-            { value: "hours", label: "Weekly hours and session length" },
+            { value: "plan", label: "Plan my days" },
+            { value: "calendar", label: "My visits this week" },
+            { value: "hours", label: "Usual weekly hours" },
           ]}
         />
       </div>
       <div className="mt-4">
-        {tab === "calendar" ? (
+        {tab === "plan" ? (
+          <DayPlanner />
+        ) : tab === "calendar" ? (
           <WeekCalendar />
         ) : (
           <div className="space-y-4">
+            <p className="flex items-start gap-2 rounded-lg bg-stone-100 p-3 text-sm text-stone-700">
+              <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              These hours repeat every week. To change only some dates, or take a day off, use &quot;Plan my days&quot;.
+            </p>
             <SlotLengthCard current={profile.data.slot_minutes} />
             <AvailabilityForm key={profile.data.id} initial={profile.data.availability} embedded />
           </div>
@@ -111,7 +119,7 @@ function WeekCalendar() {
       {calendar.data && calendar.data.weekly_hours.length === 0 ? (
         <p className="mt-4 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-950 ring-1 ring-amber-200">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          You haven&apos;t set weekly hours yet, so patients can&apos;t book you. Open &quot;Weekly hours&quot; above to add them.
+          You haven&apos;t set your usual weekly hours yet. Open &quot;Plan my days&quot; to set hours for chosen dates, or &quot;Usual weekly hours&quot; to repeat them every week.
         </p>
       ) : null}
       {blocking ? <BlockTimeDialog onClose={() => setBlocking(false)} /> : null}

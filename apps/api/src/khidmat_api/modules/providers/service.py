@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from itertools import pairwise
 from typing import Any
 from uuid import UUID
@@ -27,6 +27,7 @@ from khidmat_api.modules.providers.models import (
     DocumentType,
     Provider,
     ProviderArea,
+    ProviderDayHours,
     ProviderDocument,
     ProviderService,
     ProviderStatus,
@@ -260,6 +261,25 @@ async def set_availability(
     session.add_all(rows)
     await session.commit()
     return rows
+
+
+async def get_day_hours(
+    session: AsyncSession, provider_id: UUID, first: date, last: date
+) -> dict[date, list[tuple[int, int]]]:
+    """Hours set for single dates from `first` up to and including `last`, by date."""
+    rows = await session.scalars(
+        select(ProviderDayHours)
+        .where(
+            ProviderDayHours.provider_id == provider_id,
+            ProviderDayHours.day >= first,
+            ProviderDayHours.day <= last,
+        )
+        .order_by(ProviderDayHours.day, ProviderDayHours.start_minute)
+    )
+    hours: dict[date, list[tuple[int, int]]] = {}
+    for row in rows:
+        hours.setdefault(row.day, []).append((row.start_minute, row.end_minute))
+    return hours
 
 
 async def get_availability(session: AsyncSession, provider_id: UUID) -> list[Availability]:

@@ -402,3 +402,99 @@ async def test_messages_keep_the_reply(world: World, session: AsyncSession) -> N
     assert answered.json()["handled_at"] is not None
     await session.refresh(message)
     assert message.handled_by_id is not None
+
+
+# Planning chosen dates --------------------------------------------------------------------------
+
+
+def _starts(slots: list[dict[str, Any]]) -> list[datetime]:
+    return [datetime.fromisoformat(slot["start_at"]).astimezone(TZ) for slot in slots]
+
+
+async def test_hours_for_chosen_dates_replace_the_weekly_hours(world: World) -> None:
+    planned = await world.physio.put(
+        f"{API}/provider/day-hours",
+        json={
+            "days": [_day(3), _day(4)],
+            "hours": [{"start_minute": 10 * 60, "end_minute": 12 * 60}],
+        },
+    )
+    assert planned.status_code == 204, planned.text
+    for days in (3, 4):
+        assert [at.hour for at in _starts(await _schedule(world, days))] == [10, 11]
+    assert _starts(await _schedule(world, 5))[0].hour == 8, "Other dates keep the weekly hours"
+
+    calendar = (
+        await world.physio.get(f"{API}/provider/calendar", params={"start": _day(3), "days": 2})
+    ).json()
+    assert [row["day"] for row in calendar["day_hours"]] == [_day(3), _day(4)]
+
+    # Outside the date's own hours can't be booked, even inside the weekly hours.
+    outside = await world.patient.post(
+        f"{API}/bookings",
+        json={
+            "patient_id": world.patient_id,
+            "service_type_id": world.service_id,
+            "package_id": world.single_id,
+            "provider_id": world.provider_id,
+            "address_line": "House 9",
+            "area_id": world.area_id,
+            "start_at": _at(hour=8).isoformat(),
+            "condition": "Back pain",
+        },
+    )
+    assert outside.status_code == 409
+
+    reset = await world.physio.post(f"{API}/provider/days/reset", json={"days": [_day(3)]})
+    assert reset.status_code == 204
+    assert _starts(await _schedule(world, 3))[0].hour == 8
+    assert [at.hour for at in _starts(await _schedule(world, 4))] == [10, 11]
+
+
+async def test_days_off_are_one_stretch_and_can_be_undone(world: World) -> None:
+    off = await world.physio.post(
+        f"{API}/provider/days-off", json={"days": [_day(3), _day(4), _day(6)], "reason": "Leave"}
+    )
+    assert off.status_code == 204, off.text
+    for days in (3, 4, 6):
+        assert await _schedule(world, days) == []
+    assert await _schedule(world, 5) != []
+
+    calendar = (
+        await world.physio.get(f"{API}/provider/calendar", params={"start": _day(3), "days": 4})
+    ).json()
+    assert len(calendar["time_off"]) == 2, "Back-to-back dates join into one blocked stretch"
+
+    # Setting hours on a day off opens it again with those hours.
+    await world.physio.put(
+        f"{API}/provider/day-hours",
+        json={"days": [_day(6)], "hours": [{"start_minute": 9 * 60, "end_minute": 10 * 60}]},
+    )
+    assert [at.hour for at in _starts(await _schedule(world, 6))] == [9]
+
+    await world.physio.post(f"{API}/provider/days/reset", json={"days": [_day(3), _day(4)]})
+    assert _starts(await _schedule(world, 3))[0].hour == 8
+
+
+async def test_a_day_with_a_visit_cannot_be_taken_off(world: World) -> None:
+    booking = await _book(world)
+    refused = await world.physio.post(f"{API}/provider/days-off", json={"days": [_day(3)]})
+    assert refused.status_code == 409
+    assert f"KC-{booking['number']}" in refused.json()["error"]["message"]
+
+
+async def test_planning_rejects_past_and_far_dates(world: World) -> None:
+    hours = [{"start_minute": 600, "end_minute": 660}]
+    for day in (_day(-1), _day(90)):
+        refused = await world.physio.put(
+            f"{API}/provider/day-hours", json={"days": [day], "hours": hours}
+        )
+        assert refused.status_code == 409
+    overlap = await world.physio.put(
+        f"{API}/provider/day-hours",
+        json={
+            "days": [_day(3)],
+            "hours": [hours[0], {"start_minute": 630, "end_minute": 700}],
+        },
+    )
+    assert overlap.status_code == 409

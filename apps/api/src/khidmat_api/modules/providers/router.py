@@ -21,6 +21,9 @@ from khidmat_api.modules.bookings.calendar import (
     add_time_off,
     delete_time_off,
     provider_calendar,
+    reset_days,
+    set_day_hours,
+    set_days_off,
 )
 from khidmat_api.modules.bookings.schedule import booking_window, free_slots, plan_days
 from khidmat_api.modules.catalog.settings_service import get_platform_settings
@@ -134,6 +137,36 @@ class PracticeUpdate(BaseModel):
     ) = None
     clinic_area_id: UUID | None = None
     whatsapp_alerts: bool | None = None
+
+
+class HoursRange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    start_minute: Annotated[int, Field(ge=0, le=1439)]
+    end_minute: Annotated[int, Field(ge=1, le=1440)]
+
+
+PlannedDays = Annotated[list[date], Field(min_length=1, max_length=62)]
+
+
+class DayHoursUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    days: PlannedDays
+    hours: Annotated[list[HoursRange], Field(min_length=1, max_length=4)]
+
+
+class DaysOffCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    days: PlannedDays
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
+
+
+class DaysReset(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    days: PlannedDays
 
 
 class TimeOffCreate(BaseModel):
@@ -444,6 +477,43 @@ async def block_time(
 async def unblock_time(time_off_id: UUID, user: ProviderUserDep, session: SessionDep) -> None:
     provider = await require_provider_for_user(session, user.id)
     await delete_time_off(session, provider, time_off_id)
+
+
+@self_router.put(
+    "/day-hours",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Set working hours for chosen dates",
+)
+async def plan_day_hours(
+    payload: DayHoursUpdate, user: ProviderUserDep, session: SessionDep
+) -> None:
+    provider = await require_provider_for_user(session, user.id)
+    await set_day_hours(
+        session,
+        provider,
+        payload.days,
+        [(item.start_minute, item.end_minute) for item in payload.hours],
+    )
+
+
+@self_router.post(
+    "/days-off", status_code=status.HTTP_204_NO_CONTENT, summary="Take chosen dates off"
+)
+async def take_days_off(payload: DaysOffCreate, user: ProviderUserDep, session: SessionDep) -> None:
+    provider = await require_provider_for_user(session, user.id)
+    await set_days_off(session, provider, payload.days, payload.reason)
+
+
+@self_router.post(
+    "/days/reset",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Use the weekly hours again on chosen dates",
+)
+async def reset_planned_days(
+    payload: DaysReset, user: ProviderUserDep, session: SessionDep
+) -> None:
+    provider = await require_provider_for_user(session, user.id)
+    await reset_days(session, provider, payload.days)
 
 
 async def _public_view(

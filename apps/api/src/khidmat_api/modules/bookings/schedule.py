@@ -1,4 +1,7 @@
-"""When a physiotherapist can be booked: weekly hours, slot length, time off, sessions and holds.
+"""When a physiotherapist can be booked: working hours, slot length, time off, sessions and holds.
+
+Working hours come from the weekly hours, except on dates the physiotherapist planned on their
+own, whose hours replace the weekly ones.
 
 Every check that decides whether a time is free goes through this module, so the calendar a
 patient sees, the slot list staff use and the check made when booking can never disagree.
@@ -23,7 +26,11 @@ from khidmat_api.modules.bookings.models import (
     TreatmentSession,
 )
 from khidmat_api.modules.providers.models import Availability, Provider, ProviderTimeOff
-from khidmat_api.modules.providers.service import LOCAL_TIMEZONE, get_availability
+from khidmat_api.modules.providers.service import (
+    LOCAL_TIMEZONE,
+    get_availability,
+    get_day_hours,
+)
 
 OPEN_SESSION_STATUSES = (SessionStatus.SCHEDULED, SessionStatus.ON_THE_WAY, SessionStatus.ARRIVED)
 # Patients can't book a time that starts sooner than this.
@@ -33,6 +40,8 @@ BOOKING_HORIZON_DAYS = 60
 _LONGEST_SESSION = timedelta(hours=3)
 
 Interval = tuple[datetime, datetime]
+# Minutes from local midnight: (start, end).
+Hours = list[tuple[int, int]]
 
 
 @dataclass(frozen=True)
@@ -110,19 +119,24 @@ async def time_off_intervals(
     return [(row.start_at, row.end_at) for row in rows]
 
 
-def fits_weekly_hours(rows: list[Availability], start: datetime, minutes: int) -> bool:
+def hours_on(weekly: list[Availability], day_hours: dict[date, Hours], day: date) -> Hours:
+    """The working hours of one date: its own, if planned, otherwise the weekly hours."""
+    if day in day_hours:
+        return day_hours[day]
+    return [
+        (row.start_minute, row.end_minute) for row in weekly if row.day_of_week == _weekday(day)
+    ]
+
+
+def fits_hours(hours: Hours, start: datetime, minutes: int) -> bool:
+    """Whether a visit starting at `start` fits inside the hours of its date."""
     local = start.astimezone(LOCAL_TIMEZONE)
     minute = local.hour * 60 + local.minute
-    return any(
-        row.day_of_week == _weekday(local.date())
-        and row.start_minute <= minute
-        and minute + minutes <= row.end_minute
-        for row in rows
-    )
+    return any(begin <= minute and minute + minutes <= end for begin, end in hours)
 
 
 def plan_day(
-    rows: list[Availability],
+    hours: Hours,
     day: date,
     *,
     slot_minutes: int,
@@ -137,11 +151,9 @@ def plan_day(
     """
     length = timedelta(minutes=slot_minutes)
     slots: dict[datetime, Slot] = {}
-    for row in rows:
-        if row.day_of_week != _weekday(day):
-            continue
-        minute = row.start_minute
-        while minute + slot_minutes <= row.end_minute:
+    for begin, end in hours:
+        minute = begin
+        while minute + slot_minutes <= end:
             start = local_midnight(day) + timedelta(minutes=minute)
             minute += slot_minutes
             interval = (start, start + length)
@@ -167,7 +179,8 @@ async def plan_days(
     if start_day >= end_day:
         return []
     start, end = local_midnight(start_day), local_midnight(end_day)
-    rows = await get_availability(session, provider.id)
+    weekly = await get_availability(session, provider.id)
+    day_hours = await get_day_hours(session, provider.id, start_day, end_day)
     busy = await busy_intervals(session, provider.id, start, end)
     time_off = await time_off_intervals(session, provider.id, start, end)
     earliest = datetime.now(UTC) + BOOKING_LEAD
@@ -178,7 +191,7 @@ async def plan_days(
             DayPlan(
                 day=day,
                 slots=plan_day(
-                    rows,
+                    hours_on(weekly, day_hours, day),
                     day,
                     slot_minutes=provider.slot_minutes,
                     busy=busy,
@@ -206,12 +219,17 @@ async def require_free_slot(
     within_hours: bool = True,
 ) -> None:
     """Free means no session, waiting offer or time off then. Booking from a calendar also needs
-    the time inside weekly hours; an open request picked by the physio doesn't, because picking
+    the time inside working hours; an open request picked by the physio doesn't, because picking
     it is their own yes to that time."""
-    if within_hours and not fits_weekly_hours(
-        await get_availability(session, provider.id), start_at, minutes
-    ):
-        raise ConflictError("The physiotherapist isn't available at this time.")
+    if within_hours:
+        day = start_at.astimezone(LOCAL_TIMEZONE).date()
+        hours = hours_on(
+            await get_availability(session, provider.id),
+            await get_day_hours(session, provider.id, day, day),
+            day,
+        )
+        if not fits_hours(hours, start_at, minutes):
+            raise ConflictError("The physiotherapist isn't available at this time.")
     interval = (start_at, start_at + timedelta(minutes=minutes))
     if await time_off_intervals(session, provider.id, *interval):
         raise ConflictError("The physiotherapist is away at this time. Please choose another.")

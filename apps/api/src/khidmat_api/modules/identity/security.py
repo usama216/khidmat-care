@@ -33,25 +33,32 @@ def verify_password(password: str, password_hash: str | None) -> bool:
     return password_hash is not None
 
 
-def create_access_token(user_id: UUID, settings: Settings) -> str:
+def create_access_token(
+    user_id: UUID,
+    settings: Settings,
+    *,
+    impersonator_id: UUID | None = None,
+    minutes: int | None = None,
+) -> str:
+    """`impersonator_id` marks a staff member using this account to help its owner ("act")."""
     now = datetime.now(UTC)
-    return jwt.encode(
-        {
-            "sub": str(user_id),
-            "type": _ACCESS_TOKEN_TYPE,
-            "iat": now,
-            "exp": now + timedelta(minutes=settings.access_token_minutes),
-            "jti": uuid4().hex,
-        },
-        settings.jwt_secret.get_secret_value(),
-        algorithm=_JWT_ALGORITHM,
-    )
+    claims: dict[str, object] = {
+        "sub": str(user_id),
+        "type": _ACCESS_TOKEN_TYPE,
+        "iat": now,
+        "exp": now + timedelta(minutes=minutes or settings.access_token_minutes),
+        "jti": uuid4().hex,
+    }
+    if impersonator_id is not None:
+        claims["act"] = str(impersonator_id)
+    return jwt.encode(claims, settings.jwt_secret.get_secret_value(), algorithm=_JWT_ALGORITHM)
 
 
 @dataclass(frozen=True)
 class AccessClaims:
     user_id: UUID
     issued_at: int
+    impersonator_id: UUID | None = None
 
 
 def read_access_token(token: str, settings: Settings) -> AccessClaims | None:
@@ -65,7 +72,8 @@ def read_access_token(token: str, settings: Settings) -> AccessClaims | None:
         )
         if claims["type"] != _ACCESS_TOKEN_TYPE:
             return None
-        return AccessClaims(UUID(claims["sub"]), int(claims["iat"]))
+        actor = claims.get("act")
+        return AccessClaims(UUID(claims["sub"]), int(claims["iat"]), UUID(actor) if actor else None)
     except jwt.InvalidTokenError, ValueError:
         return None
 

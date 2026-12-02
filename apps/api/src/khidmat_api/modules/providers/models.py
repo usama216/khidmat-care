@@ -1,6 +1,6 @@
 """Healthcare providers: profile, verification documents, services, areas and availability."""
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from uuid import UUID
 
@@ -156,3 +156,25 @@ class ProviderTimeOff(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     start_at: Mapped[datetime]
     end_at: Mapped[datetime]
     reason: Mapped[str | None] = mapped_column(String(200))
+
+
+class ProviderDayHours(UUIDPrimaryKeyMixin, Base):
+    """Working hours for one date, used instead of the weekly hours for that date.
+
+    A date with rows here is planned on its own; every other date follows the weekly hours.
+    A day off is time off, not an empty date here, so booked visits are checked the same way.
+    """
+
+    __tablename__ = "provider_day_hours"
+    __table_args__ = (
+        CheckConstraint(
+            "start_minute >= 0 AND end_minute <= 1440 AND start_minute < end_minute",
+            name="minutes_valid",
+        ),
+        Index("ix_provider_day_hours_provider_id_day", "provider_id", "day"),
+    )
+
+    provider_id: Mapped[UUID] = mapped_column(ForeignKey("providers.id", ondelete="CASCADE"))
+    day: Mapped[date]  # A date in Asia/Karachi.
+    start_minute: Mapped[int]  # Minutes from midnight, Asia/Karachi.
+    end_minute: Mapped[int]

@@ -61,6 +61,11 @@ class ChangePasswordRequest(BaseModel):
     new_password: NewPassword
 
 
+class Impersonator(BaseModel):
+    id: UUID
+    name: str | None
+
+
 class CurrentUserResponse(BaseModel):
     id: UUID
     phone: str
@@ -69,9 +74,11 @@ class CurrentUserResponse(BaseModel):
     role: Role
     permissions: list[str]
     must_change_password: bool
+    # Set when a staff member has opened this account to help its owner.
+    impersonator: Impersonator | None = None
 
     @classmethod
-    def from_user(cls, user: User) -> Self:
+    def from_user(cls, user: User, impersonator: User | None = None) -> Self:
         return cls(
             id=user.id,
             phone=user.phone,
@@ -80,6 +87,9 @@ class CurrentUserResponse(BaseModel):
             role=user.role,
             permissions=sorted(permissions_for(user.role)),
             must_change_password=user.must_change_password,
+            impersonator=Impersonator(id=impersonator.id, name=impersonator.name)
+            if impersonator
+            else None,
         )
 
 

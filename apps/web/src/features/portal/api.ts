@@ -398,6 +398,8 @@ export function useSavePractice() {
 }
 
 export type TimeOff = { id: string; start_at: string; end_at: string; reason: string | null };
+export type DayHours = { day: string; start_minute: number; end_minute: number };
+export type HoursRange = { start_minute: number; end_minute: number };
 export type CalendarEvent = {
   kind: "SESSION" | "OFFER";
   booking_id: string;
@@ -419,6 +421,8 @@ export type CalendarView = {
   days: number;
   slot_minutes: SlotMinutes;
   weekly_hours: AvailabilitySlot[];
+  // Dates planned on their own. Their hours replace the weekly hours.
+  day_hours: DayHours[];
   time_off: TimeOff[];
   events: CalendarEvent[];
 };
@@ -441,6 +445,20 @@ export function useAddTimeOff() {
 
 export function useDeleteTimeOff() {
   return useProviderMutation((id: string) => apiDelete(`/provider/time-off/${id}`));
+}
+
+/** Work these hours on these dates instead of the usual weekly hours. */
+export function useSetDayHours() {
+  return useProviderMutation((values: { days: string[]; hours: HoursRange[] }) => apiPut("/provider/day-hours", values));
+}
+
+export function useTakeDaysOff() {
+  return useProviderMutation((values: { days: string[]; reason?: string }) => apiPost("/provider/days-off", values));
+}
+
+/** Back to the usual weekly hours on these dates. */
+export function useResetDays() {
+  return useProviderMutation((days: string[]) => apiPost("/provider/days/reset", { days }));
 }
 
 export function useSaveAvailability() {

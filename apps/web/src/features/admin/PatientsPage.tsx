@@ -30,6 +30,7 @@ import {
 import { cn } from "@/lib/cn";
 import { formatPkr } from "@/lib/format";
 import { OrdersTable, patientHref, useDebounced } from "./BookingsPage";
+import { OpenAccountButton } from "@/features/auth/Impersonation";
 import { ChangePhoneButton } from "./ChangePhoneDialog";
 import { type PatientAccountDetail, usePatientAccount, usePatientAccounts } from "./operationsApi";
 
@@ -162,7 +163,7 @@ function PatientRecord({ data }: { data: PatientAccountDetail }) {
   return (
     <>
       <BackLink href="/admin/patients/" label="Patients" />
-      <div className="mt-3 flex items-center gap-4">
+      <div className="mt-3 flex flex-wrap items-center gap-4">
         <Initials name={data.name} className="size-14 text-lg" />
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -176,6 +177,9 @@ function PatientRecord({ data }: { data: PatientAccountDetail }) {
             </a>
             <ChangePhoneButton kind="patient" id={data.id} current={data.phone} />
           </div>
+        </div>
+        <div className="ms-auto">
+          <OpenAccountButton userId={data.id} name={data.name} kind="patient" disabled={!data.is_active} />
         </div>
       </div>
 

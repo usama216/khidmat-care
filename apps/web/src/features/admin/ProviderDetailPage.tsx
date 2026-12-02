@@ -44,6 +44,7 @@ import {
 } from "@/components/admin/ui";
 import { CalendarLegend, WeekNavigator, WeekView } from "@/components/calendar/WeekView";
 import { useCan } from "@/features/auth/auth";
+import { OpenAccountButton } from "@/features/auth/Impersonation";
 import { useCatalog } from "@/features/portal/api";
 import { availabilitySummary, PhysioPhoto } from "@/features/portal/FindPage";
 import { ReasonDialog } from "@/features/portal/shared";
@@ -147,6 +148,9 @@ function ProviderRecord({ data }: { data: ProviderDetail }) {
                 {data.phone}
               </a>
               {can("providers.verify") ? <ChangePhoneButton kind="provider" id={data.id} current={data.phone} /> : null}
+            </div>
+            <div className="mt-2">
+              <OpenAccountButton userId={data.user_id} name={data.name} kind="physio" />
             </div>
           </div>
         </div>

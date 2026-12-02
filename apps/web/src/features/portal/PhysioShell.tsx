@@ -19,6 +19,7 @@ import {
 import { adminButton, ErrorState, Skeleton } from "@/components/admin/ui";
 import { LogoImage, LogoMark } from "@/components/ui/Logo";
 import { useCurrentUser, useLogout, type CurrentUser } from "@/features/auth/auth";
+import { ImpersonationBanner } from "@/features/auth/Impersonation";
 import { cn } from "@/lib/cn";
 import { formatPkr } from "@/lib/format";
 import { useProviderDashboard, useProviderProfile } from "./api";
@@ -179,6 +180,7 @@ function Shell({ user, children }: { user: CurrentUser; children: ReactNode }) {
       ) : null}
 
       <div className="lg:ps-60">
+        <ImpersonationBanner />
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-stone-200 bg-white px-4 lg:hidden">
           <button
             type="button"

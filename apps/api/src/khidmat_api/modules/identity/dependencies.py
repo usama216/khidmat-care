@@ -2,9 +2,11 @@
 
 from collections.abc import Awaitable, Callable
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, Request
 
+from khidmat_api.core.actor import impersonator_var
 from khidmat_api.core.config import Settings
 from khidmat_api.core.database import SessionDep
 from khidmat_api.core.errors import ForbiddenError, UnauthorizedError
@@ -13,6 +15,8 @@ from khidmat_api.modules.identity.permissions import Permission, permissions_for
 from khidmat_api.modules.identity.security import read_access_token
 
 ACCESS_COOKIE = "kc_access"
+# Only patients' and physios' accounts can be opened by staff.
+IMPERSONATABLE_ROLES = frozenset({Role.PATIENT, Role.PROVIDER})
 REFRESH_COOKIE = "kc_refresh"
 
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -55,11 +59,38 @@ async def get_current_user(
     if user is None or not user.is_active:
         raise UnauthorizedError
     # Tokens issued before a password change stop working straight away.
-    if user.password_changed_at is not None and claims.issued_at < int(
+    if _issued_before_password_change(user, claims.issued_at):
+        raise UnauthorizedError
+    request.state.impersonator = None
+    if claims.impersonator_id is not None:
+        request.state.impersonator = await _check_impersonator(
+            session, claims.impersonator_id, claims.issued_at, user
+        )
+        impersonator_var.set(claims.impersonator_id)
+    return user
+
+
+def _issued_before_password_change(user: User, issued_at: int) -> bool:
+    return user.password_changed_at is not None and issued_at < int(
         user.password_changed_at.timestamp()
+    )
+
+
+async def _check_impersonator(
+    session: SessionDep, staff_id: UUID, issued_at: int, user: User
+) -> User:
+    """The staff member must still be allowed to do this, on every request, so suspending them
+    or changing their role or password ends it at once. Staff accounts are never opened."""
+    staff = await session.get(User, staff_id)
+    if (
+        staff is None
+        or not staff.is_active
+        or Permission.USERS_IMPERSONATE not in permissions_for(staff.role)
+        or _issued_before_password_change(staff, issued_at)
+        or user.role not in IMPERSONATABLE_ROLES
     ):
         raise UnauthorizedError
-    return user
+    return staff
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]

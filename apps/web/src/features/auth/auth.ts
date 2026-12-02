@@ -12,6 +12,8 @@ export type CurrentUser = {
   role: "PATIENT" | "PROVIDER" | "ADMIN" | "OPERATIONS" | "VERIFICATION" | "FINANCE" | "SUPPORT";
   permissions: string[];
   must_change_password: boolean;
+  // Set when a staff member has opened this account to help its owner.
+  impersonator?: { id: string; name: string | null } | null;
 };
 
 export function isStaff(user: CurrentUser | null | undefined) {
@@ -87,5 +89,43 @@ export function useLogout() {
     mutationFn: () => apiPost<void>("/auth/logout"),
     // Clears every cached admin record, so nothing stays in memory after signing out.
     onSettled: () => queryClient.clear(),
+  });
+}
+
+// Where to go back to after helping someone in their own account.
+const RETURN_KEY = "kc_impersonation_return";
+
+/** Opens a patient's or physio's account to help them. Every use is in the audit log. */
+export function useImpersonate() {
+  const queryClient = useQueryClient();
+  return useMutation<CurrentUser, ApiError, { userId: string; returnTo: string }>({
+    mutationFn: ({ userId }) => apiPost<CurrentUser>(`/admin/users/${userId}/impersonate`),
+    onSuccess: (user, { returnTo }) => {
+      try {
+        sessionStorage.setItem(RETURN_KEY, returnTo);
+      } catch {
+        // Private windows may block storage. Going back then lands on the admin home.
+      }
+      queryClient.clear();
+      window.location.assign(user.role === "PROVIDER" ? "/physio/" : "/my/bookings/");
+    },
+  });
+}
+
+export function useStopImpersonating() {
+  const queryClient = useQueryClient();
+  return useMutation<CurrentUser, ApiError>({
+    mutationFn: () => apiPost<CurrentUser>("/auth/impersonation/stop"),
+    onSettled: () => {
+      let back = "/admin/";
+      try {
+        back = sessionStorage.getItem(RETURN_KEY) ?? back;
+        sessionStorage.removeItem(RETURN_KEY);
+      } catch {
+        // Falls back to the admin home.
+      }
+      queryClient.clear();
+      window.location.assign(back.startsWith("/admin/") ? back : "/admin/");
+    },
   });
 }

@@ -9,6 +9,7 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from khidmat_api.core.actor import impersonator_var
 from khidmat_api.core.errors import error_body
 
 logger = structlog.get_logger("khidmat.request")
@@ -72,6 +73,7 @@ class RequestContextMiddleware:
         request_id = incoming if _SAFE_REQUEST_ID.match(incoming) else uuid4().hex
         structlog.contextvars.clear_contextvars()
         structlog.contextvars.bind_contextvars(request_id=request_id)
+        impersonator_var.set(None)
 
         started = time.perf_counter()
         status_code = 500
