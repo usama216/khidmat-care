@@ -34,8 +34,14 @@ class FakeWhatsApp:
         self.sent.append(message)
         return f"wamid.{len(self.sent)}"
 
-    def to(self) -> set[str]:
-        return {message.to for message in self.sent}
+    def to(self, template: str | None = None) -> set[str]:
+        return {message.to for message in self.of(template)}
+
+    def of(self, template: str | None) -> list[TemplateMessage]:
+        return [m for m in self.sent if template is None or m.template == template]
+
+
+ALERT = "physio_open_request"
 
 
 @pytest.fixture
@@ -85,7 +91,7 @@ async def test_a_request_alerts_every_matching_physio(
 ) -> None:
     order = await _request(world)
     assert order["status"] == "PENDING_ASSIGNMENT"
-    assert whatsapp.to() == {world.physio_phone, SECOND_PHONE}
+    assert whatsapp.to(ALERT) == {world.physio_phone, SECOND_PHONE}
 
     message = whatsapp.sent[0]
     assert message.template == "physio_open_request"
@@ -132,13 +138,13 @@ async def test_a_declined_offer_alerts_others_but_not_the_one_who_declined(
     world: World, second: AsyncClient, whatsapp: FakeWhatsApp
 ) -> None:
     booking = await _book(world)
-    assert whatsapp.sent == [], "An order for a chosen physio alerts nobody else"
+    assert whatsapp.of(ALERT) == [], "An order for a chosen physio alerts nobody else"
     declined = await world.physio.post(
         f"{API}/provider/jobs/{booking['id']}/respond",
         json={"accept": False, "reason": "Away that day"},
     )
     assert declined.status_code == 200, declined.text
-    assert whatsapp.to() == {SECOND_PHONE}
+    assert whatsapp.to(ALERT) == {SECOND_PHONE}
     assert (await world.physio.get(f"{API}/provider/open-requests")).json() == []
 
 
@@ -146,7 +152,7 @@ async def test_nobody_is_alerted_twice_for_the_same_order(
     world: World, second: AsyncClient, whatsapp: FakeWhatsApp
 ) -> None:
     order = await _request(world)
-    assert len(whatsapp.sent) == 2
+    assert len(whatsapp.of(ALERT)) == 2
     assigned = await world.admin.post(
         f"{API}/admin/bookings/{order['id']}/assign",
         json={"provider_id": world.provider_id, "start_at": _at().isoformat()},
@@ -156,7 +162,7 @@ async def test_nobody_is_alerted_twice_for_the_same_order(
         f"{API}/admin/bookings/{order['id']}/hold", json={"action": "release"}
     )
     assert released.json()["status"] == "PENDING_ASSIGNMENT"
-    assert len(whatsapp.sent) == 2
+    assert len(whatsapp.of(ALERT)) == 2
 
 
 async def test_busy_and_opted_out_physios_are_not_alerted(
@@ -166,7 +172,7 @@ async def test_busy_and_opted_out_physios_are_not_alerted(
     off = await second.patch(f"{API}/provider/practice", json={"whatsapp_alerts": False})
     assert off.json()["whatsapp_alerts"] is False
     order = await _request(world)
-    assert whatsapp.sent == []
+    assert whatsapp.of(ALERT) == []
 
     listed = (await world.physio.get(f"{API}/provider/open-requests")).json()
     assert listed[0]["id"] == order["id"]
@@ -181,7 +187,7 @@ async def test_a_failed_message_is_recorded_and_the_order_still_stands(
 ) -> None:
     whatsapp.unreachable.add(SECOND_PHONE)
     order = await _request(world)
-    assert whatsapp.to() == {world.physio_phone}
+    assert whatsapp.to(ALERT) == {world.physio_phone}
     rows = list(await session.scalars(select(Notification)))
     failed = [row for row in rows if row.status == NotificationStatus.FAILED]
     assert len(failed) == 1
@@ -205,7 +211,7 @@ async def test_alert_limit_is_an_admin_setting(
     saved = await world.admin.patch(f"{API}/admin/settings", json={"alert_physios_max": 1})
     assert saved.json()["alert_physios_max"] == 1
     await _request(world)
-    assert len(whatsapp.sent) == 1
+    assert len(whatsapp.of(ALERT)) == 1
 
 
 async def test_cloud_api_request_shape_and_errors(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -285,7 +291,7 @@ async def test_staff_can_resend_after_fixing_a_physio(
 ) -> None:
     await second.patch(f"{API}/provider/practice", json={"whatsapp_alerts": False})
     order = await _request(world)
-    assert whatsapp.to() == {world.physio_phone}
+    assert whatsapp.to(ALERT) == {world.physio_phone}
     report = (await world.admin.get(f"{API}/admin/bookings/{order['id']}/alerts")).json()
     off = next(check for check in report["checks"] if check["phone"] == SECOND_PHONE)
     assert off["reasons"] == ["Turned WhatsApp alerts off."]
@@ -293,7 +299,7 @@ async def test_staff_can_resend_after_fixing_a_physio(
     await second.patch(f"{API}/provider/practice", json={"whatsapp_alerts": True})
     resent = await world.admin.post(f"{API}/admin/bookings/{order['id']}/alerts/send")
     assert resent.json() == {"sent": 1}, "Only the newly eligible physio is messaged"
-    assert whatsapp.to() == {world.physio_phone, SECOND_PHONE}
+    assert whatsapp.to(ALERT) == {world.physio_phone, SECOND_PHONE}
 
 
 async def test_report_says_when_whatsapp_is_not_set_up(world: World) -> None:
@@ -311,6 +317,6 @@ async def test_requests_outside_weekly_hours_still_alert_and_can_be_picked(
 ) -> None:
     # The physio works 8 am to 8 pm; a 6 am request is outside those hours.
     order = await _request(world, start_at=_at(hour=6).isoformat())
-    assert whatsapp.to() == {world.physio_phone}
+    assert whatsapp.to(ALERT) == {world.physio_phone}
     picked = await world.physio.post(f"{API}/provider/open-requests/{order['id']}/pick")
     assert picked.status_code == 200, picked.text

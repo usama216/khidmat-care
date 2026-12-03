@@ -14,6 +14,10 @@ from khidmat_api.core.errors import ConflictError, NotFoundError
 from khidmat_api.core.pagination import Page, PageParamsDep
 from khidmat_api.core.requests import client_ip
 from khidmat_api.modules.bookings.admin_detail import StaffBookingDetail, staff_booking_detail
+from khidmat_api.modules.bookings.messages import (
+    message_booking_confirmed,
+    message_booking_request,
+)
 from khidmat_api.modules.bookings.models import Booking, BookingStatus, SessionStatus, VisitType
 from khidmat_api.modules.bookings.open_requests import (
     OpenRequest,
@@ -228,6 +232,7 @@ async def place_order(
         ),
     )
     await alert_open_request(session, booking, whatsapp, settings)
+    await message_booking_request(session, booking, whatsapp, settings)
     return (await patient_booking_views(session, storage, [booking]))[0]
 
 
@@ -271,10 +276,13 @@ async def choose_provider(
     user: PatientUserDep,
     session: SessionDep,
     storage: StorageDep,
+    whatsapp: WhatsAppDep,
+    settings: SettingsDep,
 ) -> BookingView:
     booking = await choose_new_provider(
         session, booking_id, user, payload.provider_id, payload.start_at.astimezone(UTC)
     )
+    await message_booking_request(session, booking, whatsapp, settings)
     return (await patient_booking_views(session, storage, [booking]))[0]
 
 
@@ -363,6 +371,7 @@ async def respond(
     )
     # A declined order is open again, so others who fit are alerted.
     await alert_open_request(session, booking, whatsapp, settings)
+    await message_booking_confirmed(session, booking, whatsapp, settings)
     return {"status": booking.status.value}
 
 
@@ -379,10 +388,15 @@ async def open_requests(
     "/open-requests/{booking_id}/pick", summary="Take a request. The first to pick gets it."
 )
 async def pick_request(
-    booking_id: UUID, user: ProviderUserDep, session: SessionDep
+    booking_id: UUID,
+    user: ProviderUserDep,
+    session: SessionDep,
+    whatsapp: WhatsAppDep,
+    settings: SettingsDep,
 ) -> dict[str, str]:
     provider = await require_provider_for_user(session, user.id)
     booking = await pick_open_request(session, booking_id, provider, user)
+    await message_booking_confirmed(session, booking, whatsapp, settings)
     return {"status": booking.status.value, "booking_id": str(booking.id)}
 
 
@@ -494,6 +508,7 @@ async def assign(
     storage: StorageDep,
     request: Request,
     settings: SettingsDep,
+    whatsapp: WhatsAppDep,
 ) -> StaffBookingView:
     booking = await admin_assign_provider(
         session,
@@ -503,6 +518,7 @@ async def assign(
         actor=actor,
         ip_address=client_ip(request, settings),
     )
+    await message_booking_request(session, booking, whatsapp, settings)
     return (await staff_booking_views(session, storage, [booking]))[0]
 
 

@@ -71,6 +71,11 @@ class Settings(BaseSettings):
     whatsapp_api_version: str = "v23.0"
     # Approved message template for new requests, and its language as approved by Meta.
     whatsapp_open_request_template: str = "physio_open_request"
+    # Approved templates for the other messages. Change these only if Meta approved other names.
+    whatsapp_physio_approved_template: str = "physio_approved"
+    whatsapp_booking_request_template: str = "physio_booking_request"
+    whatsapp_booking_confirmed_physio_template: str = "physio_booking_confirmed"
+    whatsapp_booking_confirmed_patient_template: str = "patient_booking_confirmed"
     whatsapp_template_language: str = "en"
 
     @field_validator("cors_origins", "allowed_hosts", mode="before")

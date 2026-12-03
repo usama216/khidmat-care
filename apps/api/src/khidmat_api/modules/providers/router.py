@@ -40,6 +40,9 @@ from khidmat_api.modules.identity.models import Role, User
 from khidmat_api.modules.identity.permissions import Permission
 from khidmat_api.modules.identity.schemas import PhoneChangeRequest, PhoneChangeResponse
 from khidmat_api.modules.identity.service import change_phone
+from khidmat_api.modules.notifications.models import NotificationType
+from khidmat_api.modules.notifications.send import Message, send_whatsapp
+from khidmat_api.modules.notifications.whatsapp import WhatsAppDep
 from khidmat_api.modules.providers.models import (
     Availability,
     DocumentType,
@@ -831,8 +834,25 @@ async def approve(
     session: SessionDep,
     request: Request,
     settings: SettingsDep,
+    whatsapp: WhatsAppDep,
 ) -> ProviderAdminRow:
-    return await _decide("approve", provider_id, None, actor, session, request, settings)
+    row = await _decide("approve", provider_id, None, actor, session, request, settings)
+    _provider, user = await get_provider_admin(session, provider_id)
+    await send_whatsapp(
+        session,
+        whatsapp,
+        settings,
+        user,
+        Message(
+            type=NotificationType.PROVIDER_STATUS_CHANGED,
+            template=settings.whatsapp_physio_approved_template,
+            parameters=[user.name or "Doctor"],
+            title="Profile approved",
+            body="Your Khidmat Home Care profile is approved.",
+            data={"provider_id": str(provider_id)},
+        ),
+    )
+    return row
 
 
 @admin_router.post("/{provider_id}/reject", summary="Reject an application")
