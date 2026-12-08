@@ -5,6 +5,7 @@ description = "Khidmat Care core API"
 requires-python = ">=3.14,<3.15"
 dependencies = [
     "alembic>=1.20,<2",
+    "anthropic>=1,<2",
     "argon2-cffi>=25.1",
     "asyncpg>=0.31,<1",
     "boto3>=1.40",

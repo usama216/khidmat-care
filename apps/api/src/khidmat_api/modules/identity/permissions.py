@@ -19,6 +19,8 @@ class Permission(StrEnum):
     REPORTS_VIEW = "reports.view"
     # Open a patient's or physio's own panel to help them. Every use is in the audit log.
     USERS_IMPERSONATE = "users.impersonate"
+    # Write, publish and translate blog posts.
+    BLOG_MANAGE = "blog.manage"
 
 
 STAFF_ROLES = frozenset(
@@ -35,6 +37,7 @@ _ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.BOOKINGS_MANAGE,
             Permission.COMPLAINTS_MANAGE,
             Permission.REPORTS_VIEW,
+            Permission.BLOG_MANAGE,
         }
     ),
     Role.VERIFICATION: frozenset({Permission.DASHBOARD_VIEW, Permission.PROVIDERS_VERIFY}),

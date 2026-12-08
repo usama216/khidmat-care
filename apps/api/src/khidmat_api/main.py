@@ -15,6 +15,10 @@ from khidmat_api.core.middleware import RequestContextMiddleware, SecurityHeader
 from khidmat_api.core.storage import create_storage
 from khidmat_api.modules.admin.router import router as admin_router
 from khidmat_api.modules.audit.router import router as audit_admin_router
+from khidmat_api.modules.blog.router import admin_router as blog_admin_router
+from khidmat_api.modules.blog.router import public_router as blog_public_router
+from khidmat_api.modules.blog.site import create_site_builder
+from khidmat_api.modules.blog.translate import create_translator
 from khidmat_api.modules.bookings.router import admin_router as bookings_admin_router
 from khidmat_api.modules.bookings.router import patient_router as bookings_patient_router
 from khidmat_api.modules.bookings.router import provider_router as bookings_provider_router
@@ -80,6 +84,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.storage = create_storage(settings)
     app.state.whatsapp = create_whatsapp_sender(settings)
+    app.state.site_builder = create_site_builder(settings)
+    app.state.translator = create_translator(settings)
 
     app.include_router(health_router)
 
@@ -108,6 +114,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(wallet_admin_router)
     api_v1.include_router(feedback_admin_router)
     api_v1.include_router(patients_admin_router)
+    api_v1.include_router(blog_public_router)
+    api_v1.include_router(blog_admin_router)
     app.include_router(api_v1)
 
     return app

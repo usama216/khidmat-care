@@ -131,3 +131,145 @@
     animation: none;
   }
 }
+
+/* Blog article text. Written in Markdown in the admin panel and turned into plain HTML. */
+@layer components {
+  .article {
+    color: var(--color-stone-700);
+    font-size: 1.075rem;
+    line-height: 1.8;
+    overflow-wrap: break-word;
+  }
+  .article > * + * {
+    margin-top: 1.15em;
+  }
+  .article h2,
+  .article h3,
+  .article h4 {
+    color: var(--color-stone-900);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+    scroll-margin-top: 6rem;
+  }
+  .article h2 {
+    margin-top: 2.2em;
+    font-size: 1.6rem;
+  }
+  .article h3 {
+    margin-top: 1.8em;
+    font-size: 1.28rem;
+  }
+  .article h4 {
+    margin-top: 1.5em;
+    font-size: 1.1rem;
+  }
+  .article a {
+    color: var(--color-brand-700);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .article a:hover {
+    color: var(--color-brand-900);
+  }
+  .article strong {
+    color: var(--color-stone-900);
+    font-weight: 600;
+  }
+  .article ul,
+  .article ol {
+    padding-inline-start: 1.4em;
+  }
+  .article ul {
+    list-style: disc;
+  }
+  .article ol {
+    list-style: decimal;
+  }
+  .article li + li {
+    margin-top: 0.45em;
+  }
+  .article li::marker {
+    color: var(--color-brand-600);
+  }
+  .article blockquote {
+    border-inline-start: 4px solid var(--color-brand-300);
+    background: var(--color-brand-50);
+    border-radius: 0 1rem 1rem 0;
+    padding: 1rem 1.25rem;
+    color: var(--color-stone-800);
+  }
+  .article figure img,
+  .article > p > img {
+    width: 100%;
+    height: auto;
+    border-radius: 1.25rem;
+  }
+  .article figcaption {
+    margin-top: 0.6rem;
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--color-stone-500);
+  }
+  .article hr {
+    border-color: var(--color-stone-200);
+    margin-block: 2.5em;
+  }
+  .article code {
+    border-radius: 0.375rem;
+    background: var(--color-stone-100);
+    padding: 0.1em 0.35em;
+    font-size: 0.9em;
+  }
+  .article pre {
+    overflow-x: auto;
+    border-radius: 1rem;
+    background: var(--color-stone-900);
+    color: var(--color-stone-100);
+    padding: 1rem 1.25rem;
+  }
+  .article pre code {
+    background: none;
+    padding: 0;
+  }
+  .article .table-wrap {
+    overflow-x: auto;
+    border-radius: 1rem;
+    border: 1px solid var(--color-stone-200);
+  }
+  .article table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  .article th,
+  .article td {
+    border-bottom: 1px solid var(--color-stone-200);
+    padding: 0.65rem 0.9rem;
+    text-align: start;
+  }
+  .article th {
+    background: var(--color-sand-100);
+    color: var(--color-stone-900);
+    font-weight: 600;
+  }
+  .article tr:last-child td {
+    border-bottom: 0;
+  }
+  /* Nastaliq is taller, so Urdu needs more line height and a little more size. */
+  .article:where([lang="ur"], [lang="ur"] *) {
+    font-size: 1.15rem;
+    line-height: 2.35;
+  }
+  .article:where([lang="ur"], [lang="ur"] *) h2,
+  .article:where([lang="ur"], [lang="ur"] *) h3,
+  .article:where([lang="ur"], [lang="ur"] *) h4 {
+    line-height: 1.9;
+    letter-spacing: 0;
+  }
+  .article:where([lang="ur"], [lang="ur"] *) blockquote {
+    border-radius: 1rem 0 0 1rem;
+  }
+}

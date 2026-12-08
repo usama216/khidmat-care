@@ -57,11 +57,12 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_testimonials")),
     )
+    op.create_index("ix_testimonials_added_by_id", "testimonials", ["added_by_id"], unique=False)
     op.create_index(
-        "ix_testimonials_added_by_id", "testimonials", ["added_by_id"], unique=False
-    )
-    op.create_index(
-        "ix_testimonials_ip_hash_created_at", "testimonials", ["ip_hash", "created_at"], unique=False
+        "ix_testimonials_ip_hash_created_at",
+        "testimonials",
+        ["ip_hash", "created_at"],
+        unique=False,
     )
     op.create_index(
         "ix_testimonials_status_created_at", "testimonials", ["status", "created_at"], unique=False

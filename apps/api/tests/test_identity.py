@@ -150,6 +150,7 @@ ADMIN = "/api/v1/admin"
 OVERVIEW = f"{ADMIN}/overview"
 MESSAGES = f"{ADMIN}/contact-messages"
 TESTIMONIALS = "/api/v1/admin/testimonials"
+BLOG = "/api/v1/admin/blog"
 CATALOG = f"{ADMIN}/catalog"
 BOOKINGS = f"{ADMIN}/bookings"
 COMPLAINTS = (f"{ADMIN}/complaints", f"{ADMIN}/low-ratings")
@@ -178,6 +179,7 @@ REPORTS = f"{ADMIN}/reports"
                 REVIEWS,
                 PROVIDER_CALENDAR,
                 REPORTS,
+                BLOG,
             ),
         ),
         (

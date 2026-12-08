@@ -129,6 +129,7 @@ ComplaintManagerDep = Annotated[User, Depends(require_permission(Permission.COMP
 FinanceManagerDep = Annotated[User, Depends(require_permission(Permission.FINANCE_MANAGE))]
 SettingsManagerDep = Annotated[User, Depends(require_permission(Permission.SETTINGS_MANAGE))]
 ReportsViewerDep = Annotated[User, Depends(require_permission(Permission.REPORTS_VIEW))]
+BlogManagerDep = Annotated[User, Depends(require_permission(Permission.BLOG_MANAGE))]
 # Ratings matter both to complaint handling and to deciding whether a physio stays active.
 ReviewViewerDep = Annotated[
     User,

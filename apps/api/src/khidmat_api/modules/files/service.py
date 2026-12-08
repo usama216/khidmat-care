@@ -25,6 +25,7 @@ _ALLOWED_TYPES = {
     FilePurpose.PROVIDER_PHOTO: _IMAGE_TYPES,
     FilePurpose.PROVIDER_DOCUMENT: _DOCUMENT_TYPES,
     FilePurpose.TOPUP_PROOF: _DOCUMENT_TYPES,
+    FilePurpose.BLOG_IMAGE: _IMAGE_TYPES,
 }
 
 
@@ -108,6 +109,7 @@ _STAFF_PERMISSION = {
     FilePurpose.PROVIDER_PHOTO: Permission.DASHBOARD_VIEW,
     FilePurpose.PROVIDER_DOCUMENT: Permission.PROVIDERS_VERIFY,
     FilePurpose.TOPUP_PROOF: Permission.FINANCE_MANAGE,
+    FilePurpose.BLOG_IMAGE: Permission.BLOG_MANAGE,
 }
 
 
@@ -126,7 +128,7 @@ async def signed_file_url(
     is_owner = asset.uploaded_by_id == user.id
     if not is_owner and _STAFF_PERMISSION[asset.purpose] not in permissions_for(user.role):
         raise ForbiddenError
-    if not is_owner and asset.purpose != FilePurpose.PROVIDER_PHOTO:
+    if not is_owner and asset.purpose not in {FilePurpose.PROVIDER_PHOTO, FilePurpose.BLOG_IMAGE}:
         record_audit(
             session,
             actor_id=user.id,

@@ -45,14 +45,32 @@ export function pageMetadata({
   title,
   description,
   bilingual = true,
+  image,
+  article,
+  noindex = false,
 }: {
   locale: Locale;
   path: string;
   title: string;
   description: string;
   bilingual?: boolean;
+  /** A page's own share picture, e.g. a blog post's cover. Defaults to the site's. */
+  image?: { url: string; alt: string };
+  /** Marks the page as an article for social previews. */
+  article?: { publishedTime: string; modifiedTime: string; section?: string; tags?: string[]; authors?: string[] };
+  /** Kept out of search results but its links are still followed, e.g. page 2 of a list. */
+  noindex?: boolean;
 }): Metadata {
   const url = localePath(locale, path);
+  const images = image ? [{ url: image.url, alt: image.alt }] : [shareImage];
+  const og = {
+    url,
+    siteName: site.name,
+    title,
+    description,
+    locale: locale === "en" ? "en_PK" : "ur_PK",
+    images,
+  };
   return {
     title: { absolute: title },
     description,
@@ -60,16 +78,9 @@ export function pageMetadata({
       canonical: url,
       languages: bilingual ? { en: path, ur: localePath("ur", path), "x-default": path } : undefined,
     },
-    openGraph: {
-      type: "website",
-      url,
-      siteName: site.name,
-      title,
-      description,
-      locale: locale === "en" ? "en_PK" : "ur_PK",
-      images: [shareImage],
-    },
-    twitter: { card: "summary_large_image", title, description, images: [shareImage.url] },
+    openGraph: article ? { ...og, type: "article", ...article } : { ...og, type: "website" },
+    twitter: { card: "summary_large_image", title, description, images: images.map((item) => item.url) },
+    robots: noindex && site.allowIndexing ? { index: false, follow: true } : undefined,
   };
 }
 

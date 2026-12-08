@@ -1,7 +1,7 @@
 import { site } from "@/config/site";
 import { ApiError, apiPost } from "@/lib/api";
 
-export type FilePurpose = "PROVIDER_PHOTO" | "PROVIDER_DOCUMENT" | "TOPUP_PROOF";
+export type FilePurpose = "PROVIDER_PHOTO" | "PROVIDER_DOCUMENT" | "TOPUP_PROOF" | "BLOG_IMAGE";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 export const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp";

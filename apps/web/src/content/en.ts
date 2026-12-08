@@ -49,6 +49,7 @@ export const en: Dictionary = {
       { href: "/services/", label: "Services" },
       { href: "/how-it-works/", label: "How it works" },
       { href: "/faq/", label: "FAQ" },
+      { href: "/blog/", label: "Blog" },
       { href: "/about/", label: "About" },
       { href: "/contact/", label: "Contact" },
     ],

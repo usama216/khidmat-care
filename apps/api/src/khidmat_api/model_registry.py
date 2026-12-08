@@ -2,6 +2,7 @@
 
 from khidmat_api.core.models import Base
 from khidmat_api.modules.audit import models as audit
+from khidmat_api.modules.blog import models as blog
 from khidmat_api.modules.bookings import models as bookings
 from khidmat_api.modules.catalog import models as catalog
 from khidmat_api.modules.contact import models as contact
@@ -18,6 +19,7 @@ from khidmat_api.modules.wallet import models as wallet
 __all__ = [
     "Base",
     "audit",
+    "blog",
     "bookings",
     "catalog",
     "contact",

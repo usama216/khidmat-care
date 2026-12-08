@@ -19,6 +19,8 @@ class FilePurpose(StrEnum):
     PROVIDER_PHOTO = "PROVIDER_PHOTO"
     PROVIDER_DOCUMENT = "PROVIDER_DOCUMENT"
     TOPUP_PROOF = "TOPUP_PROOF"
+    # Pictures in blog posts. Public once a post using them is published.
+    BLOG_IMAGE = "BLOG_IMAGE"
 
 
 class FileAsset(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):

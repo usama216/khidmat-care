@@ -47,6 +47,7 @@ export const ur: Dictionary = {
       { href: "/services/", label: "خدمات" },
       { href: "/how-it-works/", label: "طریقہ کار" },
       { href: "/faq/", label: "سوالات" },
+      { href: "/blog/", label: "بلاگ" },
       { href: "/about/", label: "ہمارے بارے میں" },
       { href: "/contact/", label: "رابطہ" },
     ],
