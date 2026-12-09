@@ -156,7 +156,8 @@ BOOKINGS = f"{ADMIN}/bookings"
 COMPLAINTS = (f"{ADMIN}/complaints", f"{ADMIN}/low-ratings")
 REVIEWS = f"{ADMIN}/reviews"
 PATIENTS = f"{ADMIN}/patients"
-PROVIDERS = f"{ADMIN}/providers"
+# Physio records, and the list of sign-ups that were never finished.
+PROVIDERS = (f"{ADMIN}/providers", f"{ADMIN}/provider-signups")
 # Order handlers need a physio's calendar to assign work, without the rest of the physio record.
 PROVIDER_CALENDAR = f"{ADMIN}/providers/{{provider_id}}/calendar"
 FINANCE = (f"{ADMIN}/wallet", f"{ADMIN}/settings")
@@ -195,7 +196,7 @@ REPORTS = f"{ADMIN}/reports"
                 PROVIDER_CALENDAR,
             ),
         ),
-        (Role.VERIFICATION, (OVERVIEW, PROVIDERS, REVIEWS)),
+        (Role.VERIFICATION, (OVERVIEW, *PROVIDERS, REVIEWS)),
         (Role.FINANCE, (OVERVIEW, *FINANCE, REPORTS)),
         (Role.PROVIDER, ()),
         (Role.PATIENT, ()),

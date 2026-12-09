@@ -52,6 +52,7 @@ import { cn } from "@/lib/cn";
 import { todayKey, weekStart } from "@/lib/dates";
 import { formatPkr } from "@/lib/format";
 import { useRecordHistory } from "./api";
+import { ChangeGenderButton } from "./ChangeGenderDialog";
 import { ChangePhoneButton } from "./ChangePhoneDialog";
 import { ResetCodeButton } from "./ResetCodeDialog";
 import { OrdersTable, orderHref } from "./BookingsPage";
@@ -152,6 +153,7 @@ function ProviderRecord({ data }: { data: ProviderDetail }) {
                 <>
                   <ChangePhoneButton kind="provider" id={data.id} current={data.phone} />
                   <ResetCodeButton kind="provider" id={data.id} />
+                  <ChangeGenderButton id={data.id} current={data.gender} />
                 </>
               ) : null}
             </div>

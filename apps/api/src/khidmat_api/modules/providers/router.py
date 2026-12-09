@@ -6,10 +6,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from sqlalchemy import func, or_, select
 
 from khidmat_api.core.database import SessionDep
 from khidmat_api.core.enums import Gender
-from khidmat_api.core.errors import NotFoundError
+from khidmat_api.core.errors import ConflictError, NotFoundError
 from khidmat_api.core.pagination import Page, PageParamsDep
 from khidmat_api.core.requests import client_ip
 from khidmat_api.core.storage import Storage
@@ -25,6 +26,7 @@ from khidmat_api.modules.bookings.calendar import (
     set_day_hours,
     set_days_off,
 )
+from khidmat_api.modules.bookings.models import Booking, BookingStatus
 from khidmat_api.modules.bookings.schedule import booking_window, free_slots, plan_days
 from khidmat_api.modules.catalog.settings_service import get_platform_settings
 from khidmat_api.modules.feedback.service import list_reviews
@@ -789,6 +791,66 @@ async def change_provider_phone(
         audit_entity=("provider", str(provider.id)),
     )
     return PhoneChangeResponse(phone=changed.phone)
+
+
+class GenderChangeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    gender: Gender
+    # How staff confirmed it, e.g. "Called them; they picked Female by mistake".
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)]
+
+
+class GenderChangeResponse(BaseModel):
+    gender: Gender
+    # Open orders where the patient asked for the other gender. Staff should reassign them.
+    mismatched_orders: int
+
+
+_OPEN_ORDERS = (
+    BookingStatus.PENDING_ASSIGNMENT,
+    BookingStatus.AWAITING_ACCEPTANCE,
+    BookingStatus.ACTIVE,
+)
+
+
+@admin_router.post("/{provider_id}/gender", summary="Correct a physiotherapist's gender")
+async def change_provider_gender(
+    provider_id: UUID,
+    payload: GenderChangeRequest,
+    actor: ProviderVerifierDep,
+    session: SessionDep,
+    request: Request,
+    settings: SettingsDep,
+) -> GenderChangeResponse:
+    """Patients can ask for a female physiotherapist, so a wrong gender sends the wrong person
+    into someone's home. Only staff correct it, after checking, and every change is audited."""
+    provider, _user = await get_provider_admin(session, provider_id)
+    if provider.gender == payload.gender:
+        raise ConflictError("This is already their gender.")
+    previous = provider.gender
+    provider.gender = payload.gender
+    record_audit(
+        session,
+        actor_id=actor.id,
+        action="provider.gender_changed",
+        entity_type="provider",
+        entity_id=str(provider.id),
+        metadata={"from": previous.value, "to": payload.gender.value, "reason": payload.reason},
+        ip_address=client_ip(request, settings),
+    )
+    await session.commit()
+    mismatched = await session.scalar(
+        select(func.count())
+        .select_from(Booking)
+        .where(
+            or_(Booking.provider_id == provider.id, Booking.preferred_provider_id == provider.id),
+            Booking.status.in_(_OPEN_ORDERS),
+            Booking.preferred_gender.is_not(None),
+            Booking.preferred_gender != payload.gender,
+        )
+    )
+    return GenderChangeResponse(gender=provider.gender, mismatched_orders=mismatched or 0)
 
 
 @admin_router.post(

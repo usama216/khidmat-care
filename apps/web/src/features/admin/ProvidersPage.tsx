@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { BadgeCheck, Ban, CircleDot, Clock, Search, Star, X } from "lucide-react";
+import Link from "next/link";
+import { BadgeCheck, Ban, CircleDot, Clock, Search, Star, UserRoundX, X } from "lucide-react";
 import { clickableRow, OpenButton, RecordLink, Segmented, useRowOpen } from "@/components/admin/records";
 import {
+  adminButton,
   adminInput,
   Badge,
   Card,
@@ -17,7 +19,7 @@ import {
 import { cn } from "@/lib/cn";
 import { formatPkr } from "@/lib/format";
 import { physioHref, useDebounced } from "./BookingsPage";
-import { type ProviderStatus, useProviders } from "./operationsApi";
+import { type ProviderStatus, useProviders, useUnfinishedSignups } from "./operationsApi";
 
 const FILTERS: { value: ProviderStatus | undefined; label: string }[] = [
   { value: "PENDING", label: "To review" },
@@ -59,10 +61,25 @@ export function ProvidersPage() {
   const providers = useProviders({ page, status, search: search || undefined });
   const items = providers.data?.items ?? [];
   const openRow = useRowOpen();
+  const unfinished = useUnfinishedSignups().data?.items.length ?? 0;
 
   return (
     <>
-      <PageHeader title="Physiotherapists" description="Check applications, and manage who can take orders." />
+      <PageHeader
+        title="Physiotherapists"
+        description="Check applications, and manage who can take orders."
+        actions={
+          <Link href="/admin/providers/unfinished/" className={adminButton("secondary")}>
+            <UserRoundX className="size-4" aria-hidden="true" />
+            Unfinished sign-ups
+            {unfinished ? (
+              <span className="rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-900 tabular-nums">
+                {unfinished}
+              </span>
+            ) : null}
+          </Link>
+        }
+      />
       <Card className="mt-6">
         <div className="flex flex-wrap items-center gap-3 border-b border-stone-200 p-4">
           <Segmented

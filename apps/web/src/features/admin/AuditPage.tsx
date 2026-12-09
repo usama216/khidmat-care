@@ -26,6 +26,8 @@ const ACTION_LABELS: Record<string, string> = {
   "user.password_reset_code_issued": "Password reset code given",
   "auth.password_reset_requested": "Password reset code requested",
   "auth.password_reset": "Password reset with a code",
+  "provider.signup_reminders_sent": "Sign-up reminders sent",
+  "provider.gender_changed": "Physio gender corrected",
   "admin.created_from_cli": "Admin account set up",
   "contact_message.status_changed": "Message status changed",
   "service.created": "Service added",

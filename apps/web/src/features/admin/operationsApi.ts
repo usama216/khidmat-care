@@ -547,3 +547,46 @@ export function useIssueResetCode() {
     apiPost<SupportResetCode>(`/admin/${kind === "provider" ? "providers" : "patients"}/${id}/reset-code`, { reason }),
   );
 }
+
+// Physiotherapists who started signing up but didn't finish -------------------------------------
+
+export type SignupStage = "NO_PROFILE" | "DRAFT";
+export type SignupMissing = "PROFILE" | "PHOTO" | "CNIC_FRONT" | "CNIC_BACK" | "DEGREE" | "SUBMIT";
+
+export type UnfinishedSignup = {
+  user_id: string;
+  provider_id: string | null;
+  name: string | null;
+  phone: string;
+  registered_at: string;
+  stage: SignupStage;
+  missing: SignupMissing[];
+  reminders_sent: number;
+  last_reminded_at: string | null;
+  can_remind: boolean;
+};
+
+export type UnfinishedSignups = { items: UnfinishedSignup[]; reminders_ready: boolean; cooldown_hours: number };
+export type RemindResult = { sent: number; skipped: number; failed: number };
+
+export function useUnfinishedSignups() {
+  return useQuery<UnfinishedSignups, ApiError>({
+    queryKey: [...KEYS.providers, "unfinished"],
+    queryFn: () => apiGet<UnfinishedSignups>("/admin/provider-signups"),
+  });
+}
+
+export function useRemindSignups() {
+  return useAdminMutation((userIds: string[]) =>
+    apiPost<RemindResult>("/admin/provider-signups/remind", { user_ids: userIds }),
+  );
+}
+
+export type GenderChange = { gender: "MALE" | "FEMALE"; mismatched_orders: number };
+
+/** Corrects a physiotherapist's gender picked by mistake at sign-up. Audited with the reason. */
+export function useChangeGender() {
+  return useAdminMutation(({ id, gender, reason }: { id: string; gender: "MALE" | "FEMALE"; reason: string }) =>
+    apiPost<GenderChange>(`/admin/providers/${id}/gender`, { gender, reason }),
+  );
+}

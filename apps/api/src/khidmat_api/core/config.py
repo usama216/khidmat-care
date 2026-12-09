@@ -80,6 +80,9 @@ class Settings(BaseSettings):
     # An approved "Authentication" template that sends a password reset code. Leave it empty
     # until Meta approves it: until then "Forgot password" offers only a code from support.
     whatsapp_password_reset_template: str | None = None
+    # An approved template reminding physiotherapists to finish signing up, with their name as
+    # {{1}}. Leave it empty until Meta approves it: staff can still message one by one.
+    whatsapp_signup_reminder_template: str | None = None
 
     # The website is built ahead of time, so a new blog post goes live when the site rebuilds.
     # A Vercel Deploy Hook URL for the web project; without it, staff rebuild the site by hand.

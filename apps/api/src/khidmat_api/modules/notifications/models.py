@@ -21,6 +21,7 @@ class NotificationType(StrEnum):
     FEEDBACK_REQUEST = "FEEDBACK_REQUEST"
     PROVIDER_STATUS_CHANGED = "PROVIDER_STATUS_CHANGED"
     OPEN_REQUEST = "OPEN_REQUEST"  # A request near a physiotherapist that anyone can pick.
+    SIGNUP_REMINDER = "SIGNUP_REMINDER"  # A physiotherapist asked to finish signing up.
 
 
 class NotificationChannel(StrEnum):
