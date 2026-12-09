@@ -47,6 +47,7 @@ export type Dictionary = {
     skip: string;
     home: string;
     find: string;
+    signIn: string;
   };
   hero: {
     titleStart: string;
@@ -163,6 +164,8 @@ export type Dictionary = {
     message: string;
   };
   physioPage: {
+    // Shown under the join buttons, for physiotherapists who already have an account.
+    haveAccount: string;
     eyebrow: string;
     title: string;
     subtitle: string;

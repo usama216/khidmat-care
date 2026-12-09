@@ -77,6 +77,9 @@ class Settings(BaseSettings):
     whatsapp_booking_confirmed_physio_template: str = "physio_booking_confirmed"
     whatsapp_booking_confirmed_patient_template: str = "patient_booking_confirmed"
     whatsapp_template_language: str = "en"
+    # An approved "Authentication" template that sends a password reset code. Leave it empty
+    # until Meta approves it: until then "Forgot password" offers only a code from support.
+    whatsapp_password_reset_template: str | None = None
 
     # The website is built ahead of time, so a new blog post goes live when the site rebuilds.
     # A Vercel Deploy Hook URL for the web project; without it, staff rebuild the site by hand.

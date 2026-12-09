@@ -16,7 +16,13 @@ from khidmat_api.core.requests import client_ip
 from khidmat_api.modules.bookings.models import Booking, BookingStatus
 from khidmat_api.modules.identity.dependencies import BookingManagerDep, SettingsDep
 from khidmat_api.modules.identity.models import Role, User
-from khidmat_api.modules.identity.schemas import PhoneChangeRequest, PhoneChangeResponse
+from khidmat_api.modules.identity.password_reset import issue_code_for_support
+from khidmat_api.modules.identity.schemas import (
+    PhoneChangeRequest,
+    PhoneChangeResponse,
+    SupportResetCode,
+    SupportResetCodeRequest,
+)
 from khidmat_api.modules.identity.service import change_phone
 from khidmat_api.modules.patients.models import Patient
 from khidmat_api.modules.patients.router import PatientView
@@ -174,3 +180,24 @@ async def change_patient_phone(
         ip_address=client_ip(request, settings),
     )
     return PhoneChangeResponse(phone=changed.phone)
+
+
+@router.post("/{user_id}/reset-code", summary="Issue a password reset code for support to send")
+async def patient_reset_code(
+    user_id: UUID,
+    payload: SupportResetCodeRequest,
+    actor: BookingManagerDep,
+    session: SessionDep,
+    request: Request,
+    settings: SettingsDep,
+) -> SupportResetCode:
+    user, code, expires_at = await issue_code_for_support(
+        session,
+        user_id,
+        role=Role.PATIENT,
+        reason=payload.reason,
+        actor=actor,
+        settings=settings,
+        ip_address=client_ip(request, settings),
+    )
+    return SupportResetCode(code=code, phone=user.phone, expires_at=expires_at)

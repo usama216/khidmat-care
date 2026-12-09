@@ -37,8 +37,14 @@ from khidmat_api.modules.identity.dependencies import (
     require_any_permission,
 )
 from khidmat_api.modules.identity.models import Role, User
+from khidmat_api.modules.identity.password_reset import issue_code_for_support
 from khidmat_api.modules.identity.permissions import Permission
-from khidmat_api.modules.identity.schemas import PhoneChangeRequest, PhoneChangeResponse
+from khidmat_api.modules.identity.schemas import (
+    PhoneChangeRequest,
+    PhoneChangeResponse,
+    SupportResetCode,
+    SupportResetCodeRequest,
+)
 from khidmat_api.modules.identity.service import change_phone
 from khidmat_api.modules.notifications.models import NotificationType
 from khidmat_api.modules.notifications.send import Message, send_whatsapp
@@ -783,6 +789,31 @@ async def change_provider_phone(
         audit_entity=("provider", str(provider.id)),
     )
     return PhoneChangeResponse(phone=changed.phone)
+
+
+@admin_router.post(
+    "/{provider_id}/reset-code", summary="Issue a password reset code for support to send"
+)
+async def provider_reset_code(
+    provider_id: UUID,
+    payload: SupportResetCodeRequest,
+    actor: ProviderVerifierDep,
+    session: SessionDep,
+    request: Request,
+    settings: SettingsDep,
+) -> SupportResetCode:
+    provider, user = await get_provider_admin(session, provider_id)
+    user, code, expires_at = await issue_code_for_support(
+        session,
+        user.id,
+        role=Role.PROVIDER,
+        reason=payload.reason,
+        actor=actor,
+        settings=settings,
+        ip_address=client_ip(request, settings),
+        audit_entity=("provider", str(provider.id)),
+    )
+    return SupportResetCode(code=code, phone=user.phone, expires_at=expires_at)
 
 
 @admin_router.put("/{provider_id}/checks/{check}", summary="Tick or untick a verification check")

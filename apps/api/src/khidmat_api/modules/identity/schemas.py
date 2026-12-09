@@ -133,3 +133,45 @@ class TemporaryPasswordResponse(BaseModel):
 
     staff: StaffResponse
     temporary_password: str
+
+
+# Forgotten passwords -------------------------------------------------------------------------
+
+
+class PasswordResetOptions(BaseModel):
+    # True once the WhatsApp template is approved: the site then offers to send a code.
+    self_service: bool
+
+
+class ResetCodeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, min_length=7, max_length=32)]
+
+
+class ResetCodeSent(BaseModel):
+    # The same answer whether or not the number has an account.
+    status: Literal["sent"] = "sent"
+
+
+class ResetWithCodeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, min_length=7, max_length=32)]
+    code: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{6}$")]
+    new_password: NewPassword
+
+
+class SupportResetCodeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # How staff confirmed it's really them, e.g. "They messaged from their registered number".
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)]
+
+
+class SupportResetCode(BaseModel):
+    """Shown once to the staff member, who sends it to the account's own WhatsApp number."""
+
+    code: str
+    phone: str
+    expires_at: datetime

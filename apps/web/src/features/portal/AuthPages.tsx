@@ -4,11 +4,21 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, MessageCircle } from "lucide-react";
 import { z } from "zod";
 import { adminButton, adminInput, errorMessage, FormError, FormField } from "@/components/admin/ui";
 import { LogoImage } from "@/components/ui/Logo";
-import { type CurrentUser, loginSchema, useCurrentUser, useLogin } from "@/features/auth/auth";
+import {
+  type CurrentUser,
+  loginSchema,
+  resetPasswordSchema,
+  useCurrentUser,
+  useLogin,
+  usePasswordResetOptions,
+  useResetPassword,
+  useSendResetCode,
+} from "@/features/auth/auth";
+import { site } from "@/config/site";
 import { track } from "@/lib/analytics";
 import { type ApiError, apiPost } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -114,7 +124,11 @@ export function PortalLogin() {
           Create an account
         </Link>
       </p>
-      <p className="mt-2 text-center text-xs text-stone-500">Forgot your password? Message our support on WhatsApp.</p>
+      <p className="mt-2 text-center text-sm">
+        <Link href="/forgot-password/" className="text-stone-600 underline underline-offset-2 hover:text-stone-900">
+          Forgot your password?
+        </Link>
+      </p>
     </Card>
   );
 }
@@ -214,5 +228,181 @@ export function PortalRegister() {
         </Link>
       </p>
     </Card>
+  );
+}
+
+const RESEND_SECONDS = 60;
+
+/**
+ * Forgotten password. Once the WhatsApp template is approved the site sends the code itself;
+ * until then support send it by hand after checking who is asking. Either way the person types
+ * the code here and chooses the new password themselves.
+ */
+export function PortalForgotPassword() {
+  const id = useId();
+  const router = useRouter();
+  const options = usePasswordResetOptions();
+  const send = useSendResetCode();
+  const reset = useResetPassword();
+  const selfService = options.data?.self_service ?? false;
+  const [step, setStep] = useState<"phone" | "code">("phone");
+  const [phone, setPhone] = useState("");
+  const [values, setValues] = useState({ code: "", next: "", confirm: "" });
+  const [errors, setErrors] = useState<{ phone?: string; code?: string; next?: string; confirm?: string }>({});
+  const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = window.setTimeout(() => setWait((left) => left - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [wait]);
+
+  const phoneError = (value: string) =>
+    PHONE.test(value.replace(/[\s()-]/g, "")) ? undefined : "Enter a valid phone number, e.g. 0300 1234567.";
+
+  const sendCode = (event?: FormEvent) => {
+    event?.preventDefault();
+    const problem = phoneError(phone);
+    setErrors({ phone: problem });
+    if (problem) return;
+    send.mutate(
+      { phone: phone.trim() },
+      {
+        onSuccess: () => {
+          setStep("code");
+          setWait(RESEND_SECONDS);
+        },
+      },
+    );
+  };
+
+  const submitReset = (event: FormEvent) => {
+    event.preventDefault();
+    const parsed = resetPasswordSchema.safeParse(values);
+    const next: typeof errors = { phone: phoneError(phone) };
+    if (!parsed.success) {
+      const fields = parsed.error.flatten().fieldErrors;
+      Object.assign(next, { code: fields.code?.[0], next: fields.next?.[0], confirm: fields.confirm?.[0] });
+    }
+    setErrors(next);
+    if (!parsed.success || next.phone) return;
+    reset.mutate(
+      { phone: phone.trim(), code: parsed.data.code, new_password: parsed.data.next },
+      { onSuccess: (user) => router.replace(destination(user, null)) },
+    );
+  };
+
+  const field = (name: "code" | "next" | "confirm", label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <FormField id={`${id}-${name}`} label={label} error={errors[name]}>
+      <input
+        id={`${id}-${name}`}
+        value={values[name]}
+        onChange={(event) => setValues((prev) => ({ ...prev, [name]: event.target.value }))}
+        aria-invalid={Boolean(errors[name])}
+        className={adminInput}
+        {...props}
+      />
+    </FormField>
+  );
+
+  const phoneField = (
+    <FormField id={`${id}-phone`} label="Phone number" error={errors.phone}>
+      <input
+        id={`${id}-phone`}
+        type="tel"
+        autoComplete="tel"
+        placeholder="0300 1234567"
+        value={phone}
+        onChange={(event) => setPhone(event.target.value)}
+        aria-invalid={Boolean(errors.phone)}
+        className={adminInput}
+      />
+    </FormField>
+  );
+
+  if (options.isPending) {
+    return (
+      <Card title="Reset your password">
+        <div role="status" aria-label="Loading" className="mt-6 grid place-items-center py-6">
+          <LoaderCircle className="size-5 animate-spin text-stone-400" aria-hidden="true" />
+        </div>
+      </Card>
+    );
+  }
+
+  if (selfService && step === "phone") {
+    return (
+      <Card title="Reset your password" subtitle="We'll send a 6-digit code to your WhatsApp.">
+        <form onSubmit={sendCode} noValidate className="mt-6 space-y-4">
+          {phoneField}
+          <FormError message={send.isError ? errorMessage(send.error) : null} />
+          <button type="submit" disabled={send.isPending} className={adminButton("primary", "h-10 w-full")}>
+            {send.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
+            Send code
+          </button>
+        </form>
+        <BackToLogin />
+      </Card>
+    );
+  }
+
+  const supportText = encodeURIComponent("Assalam o Alaikum, I forgot my Khidmat password. Please send me a reset code.");
+  return (
+    <Card
+      title="Choose a new password"
+      subtitle={selfService ? "Enter the code we sent to your WhatsApp. It works for 10 minutes." : undefined}
+    >
+      {!selfService ? (
+        <div className="mt-5 space-y-3 rounded-xl bg-brand-50 p-4 text-sm text-brand-950 ring-1 ring-brand-100">
+          <p>
+            Message our support on WhatsApp <strong>from the number you registered with</strong>. They&apos;ll check
+            it&apos;s you and send you a 6-digit code.
+          </p>
+          <a
+            href={`https://wa.me/${site.whatsappNumber}?text=${supportText}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={adminButton("primary", "w-full")}
+          >
+            <MessageCircle className="size-4" aria-hidden="true" />
+            Message support on WhatsApp
+          </a>
+        </div>
+      ) : null}
+      <form onSubmit={submitReset} noValidate className="mt-6 space-y-4">
+        {phoneField}
+        {field("code", "6-digit code", { inputMode: "numeric", autoComplete: "one-time-code", maxLength: 6, placeholder: "123456" })}
+        {field("next", "New password", { type: "password", autoComplete: "new-password" })}
+        {field("confirm", "Type the new password again", { type: "password", autoComplete: "new-password" })}
+        <FormError message={reset.isError ? errorMessage(reset.error) : null} />
+        <button type="submit" disabled={reset.isPending} className={adminButton("primary", "h-10 w-full")}>
+          {reset.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
+          Save and sign in
+        </button>
+      </form>
+      {selfService ? (
+        <div className="mt-4 space-y-2 text-center text-sm text-stone-600">
+          <FormError message={send.isError ? errorMessage(send.error) : null} />
+          {wait > 0 ? (
+            <p>You can ask for a new code in {wait} seconds.</p>
+          ) : (
+            <button type="button" onClick={() => sendCode()} disabled={send.isPending} className="underline underline-offset-2 hover:text-stone-900">
+              Didn&apos;t get it? Send a new code
+            </button>
+          )}
+        </div>
+      ) : null}
+      <BackToLogin />
+    </Card>
+  );
+}
+
+function BackToLogin() {
+  return (
+    <p className="mt-4 text-center text-sm">
+      <Link href="/login/" className="text-stone-600 underline underline-offset-2 hover:text-stone-900">
+        Back to sign in
+      </Link>
+    </p>
   );
 }

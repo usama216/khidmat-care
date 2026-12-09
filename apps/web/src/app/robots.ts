@@ -12,7 +12,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin/", "/physio/", "/my/", "/book/", "/login/", "/register/"],
+      disallow: ["/admin/", "/physio/", "/my/", "/book/", "/login/", "/register/", "/forgot-password/"],
     },
     sitemap: `${site.url}/sitemap.xml`,
   };

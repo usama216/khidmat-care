@@ -53,6 +53,7 @@ import { todayKey, weekStart } from "@/lib/dates";
 import { formatPkr } from "@/lib/format";
 import { useRecordHistory } from "./api";
 import { ChangePhoneButton } from "./ChangePhoneDialog";
+import { ResetCodeButton } from "./ResetCodeDialog";
 import { OrdersTable, orderHref } from "./BookingsPage";
 import { ComplaintItem, ReviewItem } from "./ComplaintsPage";
 import { TopupStatusBadge } from "./FinancePages";
@@ -147,7 +148,12 @@ function ProviderRecord({ data }: { data: ProviderDetail }) {
                 <Phone className="size-3.5" aria-hidden="true" />
                 {data.phone}
               </a>
-              {can("providers.verify") ? <ChangePhoneButton kind="provider" id={data.id} current={data.phone} /> : null}
+              {can("providers.verify") ? (
+                <>
+                  <ChangePhoneButton kind="provider" id={data.id} current={data.phone} />
+                  <ResetCodeButton kind="provider" id={data.id} />
+                </>
+              ) : null}
             </div>
             <div className="mt-2">
               <OpenAccountButton userId={data.user_id} name={data.name} kind="physio" />

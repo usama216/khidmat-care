@@ -20,12 +20,21 @@ from khidmat_api.modules.identity.dependencies import (
     require_trusted_origin,
 )
 from khidmat_api.modules.identity.models import User
+from khidmat_api.modules.identity.password_reset import (
+    request_reset_code,
+    reset_with_code,
+    self_service_enabled,
+)
 from khidmat_api.modules.identity.permissions import Permission
 from khidmat_api.modules.identity.schemas import (
     ChangePasswordRequest,
     CurrentUserResponse,
     LoginRequest,
+    PasswordResetOptions,
     RegisterRequest,
+    ResetCodeRequest,
+    ResetCodeSent,
+    ResetWithCodeRequest,
 )
 from khidmat_api.modules.identity.security import create_access_token
 from khidmat_api.modules.identity.service import (
@@ -37,6 +46,7 @@ from khidmat_api.modules.identity.service import (
     refresh_session,
     register,
 )
+from khidmat_api.modules.notifications.whatsapp import WhatsAppDep
 
 router = APIRouter(prefix="/auth", tags=["auth"], dependencies=[Depends(require_trusted_origin)])
 
@@ -163,6 +173,51 @@ async def logout_endpoint(
 ) -> None:
     await logout(session, request.cookies.get(REFRESH_COOKIE))
     _clear_session_cookies(response, settings)
+
+
+@router.get("/password-reset", summary="How a forgotten password can be reset")
+async def password_reset_options(
+    settings: SettingsDep, whatsapp: WhatsAppDep
+) -> PasswordResetOptions:
+    return PasswordResetOptions(self_service=self_service_enabled(settings, whatsapp))
+
+
+@router.post(
+    "/password-reset/code",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Send a password reset code on WhatsApp",
+)
+async def send_reset_code(
+    payload: ResetCodeRequest,
+    request: Request,
+    session: SessionDep,
+    settings: SettingsDep,
+    whatsapp: WhatsAppDep,
+) -> ResetCodeSent:
+    await request_reset_code(
+        session, whatsapp, settings, payload.phone, client_ip(request, settings)
+    )
+    return ResetCodeSent()
+
+
+@router.post("/password-reset", summary="Choose a new password with a reset code, and sign in")
+async def reset_password_endpoint(
+    payload: ResetWithCodeRequest,
+    request: Request,
+    response: Response,
+    session: SessionDep,
+    settings: SettingsDep,
+) -> CurrentUserResponse:
+    tokens = await reset_with_code(
+        session,
+        settings,
+        payload.phone,
+        payload.code,
+        payload.new_password,
+        _client_info(request, settings),
+    )
+    _set_session_cookies(response, tokens, settings)
+    return CurrentUserResponse.from_user(tokens.user)
 
 
 @router.get("/me", summary="The signed-in user")

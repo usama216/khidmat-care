@@ -129,3 +129,41 @@ export function useStopImpersonating() {
     },
   });
 }
+
+// Forgotten passwords ----------------------------------------------------------------------------
+
+export const resetPasswordSchema = z
+  .object({
+    code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code."),
+    next: z.string().min(8, "Use at least 8 characters.").max(128, "Use at most 128 characters."),
+    confirm: z.string(),
+  })
+  .refine((values) => values.next === values.confirm, {
+    path: ["confirm"],
+    message: "The passwords don't match.",
+  });
+
+/** Whether the site can send the code itself. Off until the WhatsApp template is approved. */
+export function usePasswordResetOptions() {
+  return useQuery<{ self_service: boolean }, ApiError>({
+    queryKey: ["auth", "password-reset"],
+    queryFn: () => apiGet<{ self_service: boolean }>("/auth/password-reset"),
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+}
+
+export function useSendResetCode() {
+  return useMutation<{ status: "sent" }, ApiError, { phone: string }>({
+    mutationFn: (values) => apiPost<{ status: "sent" }>("/auth/password-reset/code", values),
+  });
+}
+
+/** Sets the new password and signs in, so the person lands straight in their account. */
+export function useResetPassword() {
+  const queryClient = useQueryClient();
+  return useMutation<CurrentUser, ApiError, { phone: string; code: string; new_password: string }>({
+    mutationFn: (values) => apiPost<CurrentUser>("/auth/password-reset", values),
+    onSuccess: (user) => queryClient.setQueryData(ME_KEY, user),
+  });
+}

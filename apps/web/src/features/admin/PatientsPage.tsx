@@ -32,6 +32,7 @@ import { formatPkr } from "@/lib/format";
 import { OrdersTable, patientHref, useDebounced } from "./BookingsPage";
 import { OpenAccountButton } from "@/features/auth/Impersonation";
 import { ChangePhoneButton } from "./ChangePhoneDialog";
+import { ResetCodeButton } from "./ResetCodeDialog";
 import { type PatientAccountDetail, usePatientAccount, usePatientAccounts } from "./operationsApi";
 
 const RELATION: Record<string, string> = {
@@ -176,6 +177,7 @@ function PatientRecord({ data }: { data: PatientAccountDetail }) {
               {data.phone}
             </a>
             <ChangePhoneButton kind="patient" id={data.id} current={data.phone} />
+            {data.is_active ? <ResetCodeButton kind="patient" id={data.id} /> : null}
           </div>
         </div>
         <div className="ms-auto">

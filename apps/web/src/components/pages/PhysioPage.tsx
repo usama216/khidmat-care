@@ -35,6 +35,12 @@ export function PhysioLandingPage({ t }: { t: Dictionary }) {
             {old.ctaWhatsapp}
           </a>
         </div>
+        <p className="mt-4 text-sm text-stone-600">
+          {p.haveAccount}{" "}
+          <a href="/login/" className="font-semibold text-brand-800 underline underline-offset-2 hover:text-brand-900">
+            {t.nav.signIn}
+          </a>
+        </p>
         <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-stone-600">
           {old.points.map((point) => (
             <li key={point} className="inline-flex items-center gap-2">

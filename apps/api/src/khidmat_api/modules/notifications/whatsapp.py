@@ -29,6 +29,8 @@ class TemplateMessage:
     template: str
     language: str
     parameters: list[str]
+    # Authentication templates carry the code again for their "Copy code" button.
+    copy_code: str | None = None
 
 
 class WhatsAppSender(Protocol):
@@ -52,6 +54,23 @@ class CloudApiSender:
         self._headers = {"Authorization": f"Bearer {access_token}"}
 
     async def send(self, message: TemplateMessage) -> str:
+        components: list[dict[str, object]] = [
+            {
+                "type": "body",
+                "parameters": [
+                    {"type": "text", "text": _clean(value)} for value in message.parameters
+                ],
+            }
+        ]
+        if message.copy_code is not None:
+            components.append(
+                {
+                    "type": "button",
+                    "sub_type": "url",
+                    "index": "0",
+                    "parameters": [{"type": "text", "text": message.copy_code}],
+                }
+            )
         body = {
             "messaging_product": "whatsapp",
             "to": message.to.lstrip("+"),
@@ -59,14 +78,7 @@ class CloudApiSender:
             "template": {
                 "name": message.template,
                 "language": {"code": message.language},
-                "components": [
-                    {
-                        "type": "body",
-                        "parameters": [
-                            {"type": "text", "text": _clean(value)} for value in message.parameters
-                        ],
-                    }
-                ],
+                "components": components,
             },
         }
         try:

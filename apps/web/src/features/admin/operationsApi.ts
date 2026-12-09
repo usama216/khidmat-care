@@ -538,3 +538,12 @@ export function useSaveSettings() {
     apiPatch<PlatformSettings>("/admin/settings", values),
   );
 }
+
+export type SupportResetCode = { code: string; phone: string; expires_at: string };
+
+/** A one-time code support send to the account's own WhatsApp, so the person picks a new password. */
+export function useIssueResetCode() {
+  return useAdminMutation(({ kind, id, reason }: { kind: "provider" | "patient"; id: string; reason: string }) =>
+    apiPost<SupportResetCode>(`/admin/${kind === "provider" ? "providers" : "patients"}/${id}/reset-code`, { reason }),
+  );
+}

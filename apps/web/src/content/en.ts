@@ -62,6 +62,7 @@ export const en: Dictionary = {
     skip: "Skip to content",
     home: "Home",
     find: "Find a physio",
+    signIn: "Sign in",
   },
   hero: {
     titleStart: "Expert physiotherapy,",
@@ -535,6 +536,7 @@ export const en: Dictionary = {
       "Assalam o Alaikum, I'm a physiotherapist in Lahore and I'd like to join Khidmat Home Care.\n\nName:\nQualification:\nYears of experience:\nAreas I can cover:\nGender:",
   },
   physioPage: {
+    haveAccount: "Already registered?",
     eyebrow: "For physiotherapists in Lahore",
     title: "Home-visit patients near you, on your schedule",
     subtitle:
