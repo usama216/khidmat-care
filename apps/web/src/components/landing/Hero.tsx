@@ -11,6 +11,23 @@ export function Hero({ t }: { t: Dictionary }) {
       <Backdrop />
       <div className="shell grid grid-cols-1 items-center gap-16 pt-10 pb-24 sm:pt-16 lg:grid-cols-[1.08fr_1fr] lg:gap-12 lg:pt-20 lg:pb-32">
         <div>
+          <a
+            href={whatsappUrl(h.offer.whatsappMessage)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group mb-7 inline-flex max-w-full items-center gap-3 rounded-full bg-white py-1.5 ps-1.5 pe-4 shadow-[0_12px_30px_-12px_rgba(234,88,12,0.55)] ring-2 ring-orange-400 transition hover:ring-orange-500"
+          >
+            <span className="relative shrink-0 rounded-full bg-linear-to-r from-orange-500 to-rose-500 px-3.5 py-1.5 text-base font-extrabold tracking-tight text-white sm:text-lg">
+              <span className="absolute inset-0 animate-ping rounded-full bg-orange-400/40 [animation-duration:2.2s]" />
+              <span className="relative">{h.offer.badge}</span>
+            </span>
+            <span className="min-w-0 text-sm font-semibold text-stone-800 sm:text-[0.95rem]">{h.offer.text}</span>
+            <span className="hidden shrink-0 items-center gap-1 text-sm font-bold text-orange-600 sm:inline-flex">
+              {h.offer.cta}
+              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
+            </span>
+          </a>
+
           <h1 className="text-[2.65rem] leading-[1.04] font-semibold tracking-[-0.035em] text-balance text-stone-900 sm:text-6xl lg:text-[4.4rem] ur:text-[2.4rem] ur:sm:text-[3.3rem] ur:lg:text-[3.6rem]">
             {h.titleStart}{" "}
             <span className="relative inline-block text-brand-700">

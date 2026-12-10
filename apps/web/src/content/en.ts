@@ -65,6 +65,12 @@ export const en: Dictionary = {
     signIn: "Sign in",
   },
   hero: {
+    offer: {
+      badge: "25% OFF",
+      text: "Limited-time launch offer on home physiotherapy",
+      cta: "Claim",
+      whatsappMessage: "Hi Khidmat Home Care, I'd like to book home physiotherapy with the 25% discount.",
+    },
     titleStart: "Expert physiotherapy,",
     titleHighlight: "at home in Lahore.",
     subtitle:

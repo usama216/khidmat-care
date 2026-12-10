@@ -50,6 +50,7 @@ export type Dictionary = {
     signIn: string;
   };
   hero: {
+    offer: { badge: string; text: string; cta: string; whatsappMessage: string };
     titleStart: string;
     titleHighlight: string;
     subtitle: string;
