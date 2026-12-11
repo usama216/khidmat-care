@@ -569,11 +569,24 @@ export type UnfinishedSignup = {
 export type UnfinishedSignups = { items: UnfinishedSignup[]; reminders_ready: boolean; cooldown_hours: number };
 export type RemindResult = { sent: number; skipped: number; failed: number };
 
-export function useUnfinishedSignups() {
+export function useUnfinishedSignups(removed = false) {
   return useQuery<UnfinishedSignups, ApiError>({
-    queryKey: [...KEYS.providers, "unfinished"],
-    queryFn: () => apiGet<UnfinishedSignups>("/admin/provider-signups"),
+    queryKey: [...KEYS.providers, "unfinished", removed],
+    queryFn: () => apiGet<UnfinishedSignups>(`/admin/provider-signups${removed ? "?removed=true" : ""}`),
   });
+}
+
+/** Takes uninterested sign-ups off the list: they can't sign in and get no more reminders. */
+export function useRemoveSignups() {
+  return useAdminMutation(({ userIds, reason }: { userIds: string[]; reason?: string }) =>
+    apiPost<{ changed: number }>("/admin/provider-signups/remove", { user_ids: userIds, reason: reason || null }),
+  );
+}
+
+export function useRestoreSignups() {
+  return useAdminMutation((userIds: string[]) =>
+    apiPost<{ changed: number }>("/admin/provider-signups/restore", { user_ids: userIds }),
+  );
 }
 
 export function useRemindSignups() {

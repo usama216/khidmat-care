@@ -26,6 +26,7 @@ from khidmat_api.modules.identity.dependencies import (
     require_trusted_origin,
 )
 from khidmat_api.modules.identity.models import Role, User
+from khidmat_api.modules.identity.service import revoke_all_sessions
 from khidmat_api.modules.notifications.models import (
     Notification,
     NotificationChannel,
@@ -114,15 +115,24 @@ def _reminders_ready(template: str | None, sender: WhatsAppSender) -> bool:
     return bool(template) and sender.enabled
 
 
+class RemoveRequest(BaseModel):
+    user_ids: Annotated[list[UUID], Field(min_length=1, max_length=MAX_LISTED)]
+    reason: Annotated[str | None, Field(max_length=300)] = None
+
+
+class ChangedCount(BaseModel):
+    changed: int
+
+
 async def _unfinished(
-    session: SessionDep, user_ids: list[UUID] | None = None
+    session: SessionDep, user_ids: list[UUID] | None = None, *, removed: bool = False
 ) -> list[UnfinishedSignup]:
     query = (
         select(User, Provider)
         .outerjoin(Provider, Provider.user_id == User.id)
         .where(
             User.role == Role.PROVIDER,
-            User.is_active.is_(True),
+            User.is_active.is_(not removed),
             or_(Provider.id.is_(None), Provider.status == ProviderStatus.DRAFT),
         )
         .order_by(User.created_at.desc())
@@ -190,10 +200,14 @@ async def _unfinished(
 
 @router.get("", summary="Physiotherapists who haven't finished signing up")
 async def list_unfinished(
-    _: ProviderVerifierDep, session: SessionDep, settings: SettingsDep, whatsapp: WhatsAppDep
+    _: ProviderVerifierDep,
+    session: SessionDep,
+    settings: SettingsDep,
+    whatsapp: WhatsAppDep,
+    removed: bool = False,
 ) -> UnfinishedSignups:
     return UnfinishedSignups(
-        items=await _unfinished(session),
+        items=await _unfinished(session, removed=removed),
         reminders_ready=_reminders_ready(settings.whatsapp_signup_reminder_template, whatsapp),
         cooldown_hours=int(REMINDER_COOLDOWN.total_seconds() // 3600),
     )
@@ -264,3 +278,61 @@ async def remind(
     if failed:
         logger.warning("signup_reminders_failed", failed=failed, sent=sent)
     return RemindResult(sent=sent, skipped=len(wanted) - len(due), failed=failed)
+
+
+async def _set_active(
+    session: SessionDep, user_ids: list[UUID], *, active: bool
+) -> list[UnfinishedSignup]:
+    # Only unfinished sign-ups: an approved or submitted physio is never touched from here.
+    items = await _unfinished(session, list(dict.fromkeys(user_ids)), removed=active)
+    for item in items:
+        user = await session.get(User, item.user_id)
+        if user is not None:
+            user.is_active = active
+            if not active:
+                await revoke_all_sessions(session, user.id)
+    return items
+
+
+@router.post("/remove", summary="Remove uninterested sign-ups: no login, no more reminders")
+async def remove(
+    payload: RemoveRequest,
+    actor: ProviderVerifierDep,
+    session: SessionDep,
+    settings: SettingsDep,
+    request: Request,
+) -> ChangedCount:
+    items = await _set_active(session, payload.user_ids, active=False)
+    record_audit(
+        session,
+        actor_id=actor.id,
+        action="provider.signups_removed",
+        entity_type="user",
+        entity_id=str(actor.id),
+        metadata={"user_ids": [str(i.user_id) for i in items], "reason": payload.reason},
+        ip_address=client_ip(request, settings),
+    )
+    await session.commit()
+    return ChangedCount(changed=len(items))
+
+
+@router.post("/restore", summary="Bring back sign-ups removed by mistake")
+async def restore(
+    payload: RemindRequest,
+    actor: ProviderVerifierDep,
+    session: SessionDep,
+    settings: SettingsDep,
+    request: Request,
+) -> ChangedCount:
+    items = await _set_active(session, payload.user_ids, active=True)
+    record_audit(
+        session,
+        actor_id=actor.id,
+        action="provider.signups_restored",
+        entity_type="user",
+        entity_id=str(actor.id),
+        metadata={"user_ids": [str(i.user_id) for i in items]},
+        ip_address=client_ip(request, settings),
+    )
+    await session.commit()
+    return ChangedCount(changed=len(items))

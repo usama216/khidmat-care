@@ -106,3 +106,23 @@ async def test_a_failed_message_can_be_tried_again(
     items = {item["phone"]: item for item in (await client.get(SIGNUPS)).json()["items"]}
     assert items["+923001000001"]["can_remind"] is True
     assert items["+923001000001"]["reminders_sent"] == 0
+
+
+async def test_remove_hides_them_and_restore_brings_them_back(
+    client: AsyncClient, people: dict[str, User]
+) -> None:
+    ids = [str(people["draft"].id), str(people["approved"].id)]
+    response = await client.post(
+        f"{SIGNUPS}/remove", json={"user_ids": ids, "reason": "Not interested"}
+    )
+    # The approved physio is not an unfinished sign-up, so it is left alone.
+    assert response.json() == {"changed": 1}
+    listed = {item["phone"] for item in (await client.get(SIGNUPS)).json()["items"]}
+    assert listed == {"+923001000001"}
+    removed = (await client.get(SIGNUPS, params={"removed": True})).json()["items"]
+    assert [item["phone"] for item in removed] == ["+923001000002"]
+
+    response = await client.post(f"{SIGNUPS}/restore", json={"user_ids": ids})
+    assert response.json() == {"changed": 1}
+    listed = {item["phone"] for item in (await client.get(SIGNUPS)).json()["items"]}
+    assert listed == {"+923001000001", "+923001000002"}
