@@ -555,10 +555,9 @@ export const en: Dictionary = {
     keepFallback: "You keep most of every session fee",
     commissionNote: "Commission is deducted only after a session is completed.",
     minimumTemplate:
-      "Your first appointment needs no balance. After that, keep at least {amount} to receive new orders. Top up any time with JazzCash, Easypaisa or a bank transfer.",
+      "Keep at least {amount} in your balance to receive new orders. Top up any time with JazzCash, Easypaisa or a bank transfer.",
     earnPoints: [
       "No joining fee",
-      "Your first appointment is free: no balance needed, and no commission on its first session",
       "Prices are agreed before the visit, so there's no bargaining",
       "Every deduction is shown in your dashboard",
     ],
@@ -578,8 +577,8 @@ export const en: Dictionary = {
         desc: "A short meeting to check your documents and agree how we work together.",
       },
       {
-        title: "Get your first patient free",
-        desc: "Set your areas and hours, and take your first order without a balance. Top up before the next one.",
+        title: "Start getting patients",
+        desc: "Set your areas and hours, top up the minimum balance, and start receiving home-visit orders near you.",
       },
     ],
     rulesTitle: "How we work together",
@@ -607,7 +606,7 @@ export const en: Dictionary = {
       },
       {
         q: "What is the prepaid balance for?",
-        a: "Our commission is deducted from it after each completed session. Your first appointment needs no balance and its first session has no commission. After that you top it up yourself, and every deduction is shown in your dashboard.",
+        a: "Our commission is deducted from it after each completed session. You top it up yourself, and every deduction is shown in your dashboard.",
       },
       {
         q: "Can I turn down an order?",

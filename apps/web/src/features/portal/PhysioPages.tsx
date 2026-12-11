@@ -1002,9 +1002,7 @@ function BalanceContent() {
         </p>
         <p className="mt-2 text-sm text-white/85">
           {wallet.data
-            ? wallet.data.free_first_order
-              ? `Your first appointment is free: no balance needed, and no commission on its first session. After that, the minimum is ${formatPkr(wallet.data.minimum_balance_pkr)}.`
-              : wallet.data.can_accept_orders
+            ? wallet.data.can_accept_orders
               ? `You can accept orders. The minimum is ${formatPkr(wallet.data.minimum_balance_pkr)}.`
               : `Top up to at least ${formatPkr(wallet.data.minimum_balance_pkr)} to accept new orders.`
             : ""}

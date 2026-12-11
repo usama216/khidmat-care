@@ -164,12 +164,6 @@ async def world(app: FastAPI, client: AsyncClient, session: AsyncSession) -> Asy
         area_id=area_id,
     )
     await _top_up(physio, admin, 2000, "TXN-1")
-    # An established physiotherapist. The free first order has its own tests with a new one.
-    await session.execute(
-        update(Provider).where(Provider.id == UUID(provider_id)).values(free_order_available=False)
-    )
-    await session.flush()
-    session.expire_all()
 
     patient = _client(app)
     await patient.post(
@@ -852,10 +846,29 @@ async def _new_physio(app: FastAPI, world: World) -> tuple[AsyncClient, str]:
     )
 
 
+async def _with_old_free_offer(session: AsyncSession, provider_id: str) -> None:
+    # Someone who signed up while the discontinued offer ran and hasn't used it yet.
+    await session.execute(
+        update(Provider).where(Provider.id == UUID(provider_id)).values(free_order_available=True)
+    )
+    await session.commit()
+
+
+async def test_new_physios_get_no_free_first_order(app: FastAPI, world: World) -> None:
+    physio, provider_id = await _new_physio(app, world)
+    wallet = (await physio.get(f"{API}/provider/wallet")).json()
+    assert wallet["free_first_order"] is False
+    assert wallet["can_accept_orders"] is False
+    listed = {item["id"] for item in (await world.patient.get(f"{API}/physios")).json()}
+    assert provider_id not in listed
+    await physio.aclose()
+
+
 async def test_first_order_needs_no_balance_and_its_first_session_is_free(
     app: FastAPI, world: World, session: AsyncSession
 ) -> None:
     physio, provider_id = await _new_physio(app, world)
+    await _with_old_free_offer(session, provider_id)
     wallet = (await physio.get(f"{API}/provider/wallet")).json()
     assert wallet["balance_pkr"] == 0
     assert wallet["can_accept_orders"] is True
@@ -887,8 +900,11 @@ async def test_first_order_needs_no_balance_and_its_first_session_is_free(
     await physio.aclose()
 
 
-async def test_a_declined_offer_keeps_the_free_order(app: FastAPI, world: World) -> None:
+async def test_a_declined_offer_keeps_the_free_order(
+    app: FastAPI, world: World, session: AsyncSession
+) -> None:
     physio, provider_id = await _new_physio(app, world)
+    await _with_old_free_offer(session, provider_id)
     first = World(**(vars(world) | {"physio": physio, "provider_id": provider_id}))
     booking = await _book(first)
     declined = await physio.post(
