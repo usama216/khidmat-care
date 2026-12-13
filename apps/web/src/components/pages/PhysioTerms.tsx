@@ -7,6 +7,7 @@ import { apiGet } from "@/lib/api";
 import { track } from "@/lib/analytics";
 import { formatPkr } from "@/lib/format";
 import { buttonClasses } from "@/components/ui/button";
+import { SHOW_BALANCE } from "@/features/portal/balance";
 
 type Terms = { commission_bps: number | null; minimum_balance_pkr: number };
 
@@ -34,9 +35,9 @@ export function PhysioTerms({ t }: { t: Dictionary }) {
 
   // The minimum balance card appears only once the real amount is known.
   return (
-    <div className={terms ? "grid grid-cols-1 gap-5 sm:grid-cols-2" : "grid grid-cols-1 gap-5"}>
+    <div className={terms && SHOW_BALANCE ? "grid grid-cols-1 gap-5 sm:grid-cols-2" : "grid grid-cols-1 gap-5"}>
       <TermCard icon={<Percent className="size-6" aria-hidden="true" />} title={keepText} desc={p.commissionNote} highlight />
-      {terms ? (
+      {terms && SHOW_BALANCE ? (
         <TermCard
           icon={<Wallet className="size-6" aria-hidden="true" />}
           title={formatPkr(terms.minimum_balance_pkr)}

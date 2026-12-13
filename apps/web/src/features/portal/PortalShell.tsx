@@ -1,5 +1,6 @@
 "use client";
 
+import { SHOW_BALANCE } from "./balance";
 import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -20,7 +21,7 @@ const NAV: Record<string, { href: string; label: string }[]> = {
     { href: "/physio/requests/", label: "Open requests" },
     { href: "/physio/jobs/", label: "Jobs" },
     { href: "/physio/availability/", label: "Calendar" },
-    { href: "/physio/balance/", label: "Balance" },
+    ...(SHOW_BALANCE ? [{ href: "/physio/balance/", label: "Balance" }] : []),
     { href: "/physio/profile/", label: "Profile" },
   ],
 };

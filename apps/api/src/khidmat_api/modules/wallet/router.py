@@ -19,7 +19,7 @@ from khidmat_api.modules.identity.dependencies import (
 )
 from khidmat_api.modules.identity.models import User
 from khidmat_api.modules.providers.models import Provider
-from khidmat_api.modules.providers.service import require_provider_for_user
+from khidmat_api.modules.providers.service import can_take_orders, require_provider_for_user
 from khidmat_api.modules.wallet.models import TopupRequest, TopupStatus, WalletTransaction
 from khidmat_api.modules.wallet.service import (
     adjust_balance,
@@ -119,7 +119,7 @@ async def my_wallet(user: ProviderUserDep, session: SessionDep) -> WalletSummary
     return WalletSummary(
         balance_pkr=provider.balance_pkr,
         minimum_balance_pkr=platform.minimum_balance_pkr,
-        can_accept_orders=free_first or provider.balance_pkr >= platform.minimum_balance_pkr,
+        can_accept_orders=can_take_orders(provider, platform.minimum_balance_pkr),
         free_first_order=free_first,
         topup_instructions=platform.topup_instructions,
     )

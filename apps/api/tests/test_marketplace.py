@@ -1030,3 +1030,16 @@ async def test_staff_can_see_phones_and_reassign(app: FastAPI, world: World) -> 
     assert moved.json()["provider"]["id"] == second_id
     assert (await world.physio.get(f"{API}/provider/jobs")).json()["total"] == 0
     await second.aclose()
+
+
+async def test_without_the_balance_check_new_physios_are_listed(
+    app: FastAPI, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from khidmat_api.modules.providers import service as provider_service
+
+    monkeypatch.setattr(provider_service, "BALANCE_REQUIRED", False)
+    physio, provider_id = await _new_physio(app, world)
+    assert (await physio.get(f"{API}/provider/wallet")).json()["can_accept_orders"] is True
+    listed = {item["id"] for item in (await world.patient.get(f"{API}/physios")).json()}
+    assert provider_id in listed
+    await physio.aclose()

@@ -8,7 +8,7 @@ from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -424,12 +424,22 @@ async def decide_provider(
 # Public -----------------------------------------------------------------------------------------
 
 
+# Switched off for now: every approved physiotherapist gets orders whatever their balance.
+# Commission is still recorded (the balance can go below zero), so it can be settled later.
+# Set to True to require the minimum balance again.
+BALANCE_REQUIRED = False
+
+
 def funded_filter(minimum_balance: int) -> Any:
     """Has the minimum balance, or still has the free first order."""
+    if not BALANCE_REQUIRED:
+        return true()
     return or_(Provider.balance_pkr >= minimum_balance, Provider.free_order_available)
 
 
 def can_take_orders(provider: Provider, minimum_balance: int) -> bool:
+    if not BALANCE_REQUIRED:
+        return True
     return provider.balance_pkr >= minimum_balance or provider.free_order_available
 
 

@@ -123,3 +123,11 @@ async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     transport = ASGITransport(app=app, raise_app_exceptions=False)
     async with AsyncClient(transport=transport, base_url="http://localhost") as http_client:
         yield http_client
+
+
+@pytest.fixture(autouse=True)
+def _balance_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Production has the balance check switched off for now; the tests keep covering it.
+    from khidmat_api.modules.providers import service as provider_service
+
+    monkeypatch.setattr(provider_service, "BALANCE_REQUIRED", True)

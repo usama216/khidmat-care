@@ -1,5 +1,6 @@
 "use client";
 
+import { SHOW_BALANCE } from "./balance";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -179,7 +180,8 @@ function Numbers({ query }: { query: ReturnType<typeof useProviderDashboard> }) 
 
   return (
     <>
-      <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className={`mt-6 grid grid-cols-2 gap-4 ${SHOW_BALANCE ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+        {SHOW_BALANCE ? (
         <StatCard
           label="Balance"
           value={data ? formatPkr(data.balance_pkr) : ""}
@@ -189,6 +191,7 @@ function Numbers({ query }: { query: ReturnType<typeof useProviderDashboard> }) 
           href="/physio/balance/"
           loading={loading}
         />
+        ) : null}
         <StatCard
           label="Today"
           value={data ? `${data.sessions_today} ${data.sessions_today === 1 ? "session" : "sessions"}` : ""}
@@ -269,10 +272,12 @@ function Numbers({ query }: { query: ReturnType<typeof useProviderDashboard> }) 
                 <Clock className="size-4" aria-hidden="true" />
                 Calendar and time off
               </Link>
-              <Link href="/physio/balance/" className={adminButton("secondary", "justify-start")}>
-                <CircleDollarSign className="size-4" aria-hidden="true" />
-                Top up balance
-              </Link>
+              {SHOW_BALANCE ? (
+                <Link href="/physio/balance/" className={adminButton("secondary", "justify-start")}>
+                  <CircleDollarSign className="size-4" aria-hidden="true" />
+                  Top up balance
+                </Link>
+              ) : null}
             </div>
           </Card>
         </div>

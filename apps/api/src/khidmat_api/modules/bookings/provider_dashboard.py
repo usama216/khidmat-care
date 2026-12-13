@@ -19,7 +19,7 @@ from khidmat_api.modules.catalog.models import Area, ServiceType
 from khidmat_api.modules.catalog.settings_service import get_platform_settings
 from khidmat_api.modules.patients.models import Patient
 from khidmat_api.modules.providers.models import Provider
-from khidmat_api.modules.providers.service import LOCAL_TIMEZONE
+from khidmat_api.modules.providers.service import LOCAL_TIMEZONE, can_take_orders
 from khidmat_api.modules.wallet.models import WalletTransaction, WalletTransactionType
 
 _UPCOMING_LIMIT = 5
@@ -156,7 +156,7 @@ async def provider_dashboard(session: AsyncSession, provider: Provider) -> Provi
         status=provider.status.value,
         balance_pkr=provider.balance_pkr,
         minimum_balance_pkr=platform.minimum_balance_pkr,
-        can_accept_orders=free_first or provider.balance_pkr >= platform.minimum_balance_pkr,
+        can_accept_orders=can_take_orders(provider, platform.minimum_balance_pkr),
         free_first_order=free_first,
         rating_avg=provider.rating_avg,
         rating_count=provider.rating_count,

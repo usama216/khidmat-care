@@ -1,5 +1,6 @@
 "use client";
 
+import { SHOW_BALANCE } from "./balance";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -30,7 +31,7 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/physio/requests/", label: "Open requests", icon: BellRing },
   { href: "/physio/jobs/", label: "Jobs", icon: Briefcase },
   { href: "/physio/availability/", label: "Calendar", icon: CalendarClock },
-  { href: "/physio/balance/", label: "Balance", icon: Wallet },
+  ...(SHOW_BALANCE ? [{ href: "/physio/balance/", label: "Balance", icon: Wallet }] : []),
   { href: "/physio/profile/", label: "Profile", icon: UserRound },
 ];
 
@@ -119,7 +120,7 @@ function Shell({ user, children }: { user: CurrentUser; children: ReactNode }) {
           );
         })}
       </nav>
-      {dashboard.data ? (
+      {SHOW_BALANCE && dashboard.data ? (
         <Link
           href="/physio/balance/"
           onClick={() => setOpen(false)}
@@ -196,7 +197,7 @@ function Shell({ user, children }: { user: CurrentUser; children: ReactNode }) {
           </button>
           <LogoMark className="size-7" />
           <span className="font-bold tracking-tight text-stone-900">Physio</span>
-          {dashboard.data ? (
+          {SHOW_BALANCE && dashboard.data ? (
             <Link href="/physio/balance/" className="ms-auto text-sm font-semibold text-stone-800 tabular-nums">
               {formatPkr(dashboard.data.balance_pkr)}
             </Link>
